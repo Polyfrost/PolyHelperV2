@@ -11,6 +11,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `discord`       | `object` | Configuration options for discord related stuff                                      |
 | `logger`        | `object` | Configuration options for the logger                                                 |
 | `sparkAnalysis` | `object` | Configuration options for spark profile analysis                                     |
+| `modmail`       | `object` | Configuration options for DM based support tickets                                   |
 | `other`         | `object` | Configuration options for misc/other stuff or things that don't have a good location |
 
 ## discord
@@ -82,6 +83,37 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `location` | `string` | Folder where downloaded mod jars are cached |
 | `maxMB`    | `number` | Size limit of the jar cache in megabytes    |
 
+## modmail
+
+| Key                   | Type             | Description                                                                                           |
+| --------------------- | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `enabled`             | `boolean`        | Should users be able to open tickets by DMing the bot                                                 |
+| `guildId`             | `string OR null` | Server the staff channel is in. If null, the main server is used                                      |
+| `channelId`           | `string OR null` | Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions |
+| `pingRoleId`          | `string OR null` | Role pinged in the staff thread when a ticket opens. If null, nobody is pinged                        |
+| `maxUploadMB`         | `number`         | Largest file the bot re-uploads. Bigger files are sent as a link to the staff website                 |
+| `attachmentsLocation` | `string`         | Folder where modmail attachments are saved                                                            |
+| `polyplus`            | `object`         | Bridge to in-game PolyPlus support chats                                                              |
+| `web`                 | `object`         | Staff website for reading and answering modmail tickets                                               |
+
+### polyplus
+
+| Key           | Type      | Description                                                          |
+| ------------- | --------- | -------------------------------------------------------------------- |
+| `enabled`     | `boolean` | Should players be able to open tickets from the in-game Support chat |
+| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                  |
+| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                   |
+
+### web
+
+| Key            | Type      | Description                                                                                 |
+| -------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean` | Should the staff website be served                                                          |
+| `port`         | `number`  | Port the staff website listens on                                                           |
+| `publicUrl`    | `string`  | Public URL of the staff website, without a trailing slash. Used for links and Discord login |
+| `maxUploadMB`  | `number`  | Largest upload for one website reply. Bigger Discord attachments stay as Discord links      |
+| `clientSecret` | `string`  | The Discord application's OAuth2 client secret, used for staff login                        |
+
 ## other
 
 | Key             | Type     | Description                                    |
@@ -99,7 +131,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Wed, 02 Dec 2026 08:49:23 GMT` (`1796201363049`)
+`Wed, 02 Dec 2026 16:49:51 GMT` (`1796230191247`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

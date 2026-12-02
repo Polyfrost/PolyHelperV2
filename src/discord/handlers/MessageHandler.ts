@@ -6,7 +6,11 @@ class MessageHandler {
 
   async onMessage(message: Message) {
     if (message.type === MessageType.ThreadCreated) await this.onThreadCreated(message);
-    if (message.channel.isThread() && !message.author.bot) await this.onTicketMessage(message);
+    if (!message.inGuild()) await this.discord.application.modmail.onDirectMessage(message);
+    if (message.channel.isThread() && !message.author.bot) {
+      await this.onTicketMessage(message);
+      await this.discord.application.modmail.onStaffThreadMessage(message);
+    }
   }
 
   private async onThreadCreated(message: Message) {

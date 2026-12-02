@@ -1,6 +1,6 @@
 {
   "$schema": "./docs/config.schema.json",
-  "configVersion": 8,
+  "configVersion": 9,
   "discord": {
     "token": "DICORD_TOKEN",
     "serverId": "DISCORD_SERVER_ID",
@@ -50,6 +50,26 @@
     "jarCache": {
       "location": "./data/cache/jars",
       "maxMB": 500
+    }
+  },
+  "modmail": {
+    "enabled": false,
+    "guildId": null,
+    "channelId": null,
+    "pingRoleId": null,
+    "maxUploadMB": 10,
+    "attachmentsLocation": "./data/modmail",
+    "polyplus": {
+      "enabled": false,
+      "apiUrl": "https://plus.polyfrost.org",
+      "bridgeToken": "SUPPORT_BRIDGE_TOKEN"
+    },
+    "web": {
+      "enabled": false,
+      "port": 3000,
+      "publicUrl": "http://localhost:3000",
+      "maxUploadMB": 100,
+      "clientSecret": "DISCORD_CLIENT_SECRET"
     }
   },
   "other": {

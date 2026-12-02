@@ -82,6 +82,10 @@ abstract class BasicDatabaseManager implements Lifecycle {
     return migrations;
   }
 
+  get connection(): Database.Database {
+    return this.db;
+  }
+
   getMetadataVersion(): number {
     let version: MetadataEntry<'SchemaVersion'> | undefined;
     try {
