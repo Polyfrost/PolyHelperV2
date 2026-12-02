@@ -26,8 +26,6 @@ const polyplusMessage = {
 const first = store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []);
 assert.equal(store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []).id, first.id);
 assert.equal(store.getMessages(ticket.id).length, 2);
-store.setAccountChannel('minecraft', 'uuid-a', '42');
-assert.equal(store.getOpenTicketByChannel('minecraft', '42')?.id, ticket.id);
 
 store.setAccountChannel('minecraft', 'uuid-a', '42');
 store.linkAccount(user.id, 'minecraft', 'uuid-a', 'AliceMC');
@@ -83,5 +81,6 @@ assert.equal(store.getTickets(true, 10).length, 2);
 assert.deepEqual(splitMessage('a'.repeat(5), 2), ['aa', 'aa', 'a']);
 assert.deepEqual(splitMessage('ab\ncd', 4), ['ab', 'cd']);
 assert.deepEqual(splitMessage('', 10), ['']);
+assert.deepEqual(splitMessage('a😀b', 2), ['a', '😀', 'b']);
 assert.equal(toDashedUuid('0123456789abcdef0123456789abcdef'), '01234567-89ab-cdef-0123-456789abcdef');
 console.log('modmail store ok');

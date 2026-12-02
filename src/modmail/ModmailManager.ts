@@ -47,6 +47,7 @@ class ModmailManager {
   readonly store: ModmailStore;
   readonly polyplus: PolyPlusBridge;
   private readonly opening = new Map<string, Promise<ModmailTicket>>();
+  private readonly dmQueues = new Map<string, Promise<void>>();
   constructor(readonly application: Application) {
     this.store = new ModmailStore(() => application.database.connection);
     this.polyplus = new PolyPlusBridge(application);
@@ -117,7 +118,19 @@ class ModmailManager {
     return this.config.web.enabled ? `${this.config.web.publicUrl}/t/${ticket.id}` : null;
   }
 
-  async onDirectMessage(message: Message) {
+  /** Handles one author's DMs in the order they arrive. */
+  onDirectMessage(message: Message): Promise<void> {
+    const authorId = message.author.id;
+    const next = (this.dmQueues.get(authorId) ?? Promise.resolve()).then(() => this.handleDirectMessage(message));
+    const tail = next.catch(() => undefined);
+    this.dmQueues.set(authorId, tail);
+    void tail.then(() => {
+      if (this.dmQueues.get(authorId) === tail) this.dmQueues.delete(authorId);
+    });
+    return next;
+  }
+
+  private async handleDirectMessage(message: Message) {
     if (!this.enabled || message.author.bot || message.system) return;
     const blacklist = this.application.database.getTicketBlacklistUserByUser(message.author.id);
     if (blacklist?.active) {
@@ -125,6 +138,7 @@ class ModmailManager {
       return;
     }
 
+    const attachments = await this.saveDiscordAttachments(message);
     const identity = this.identityForDiscordUser(message.author);
     const { ticket, opened } = await this.ticketFor(identity, 'discord', message.author);
     if (opened) {
@@ -139,12 +153,12 @@ class ModmailManager {
         .catch((error: unknown) => this.application.logError(toError(error)));
     }
     this.store.setParticipant(ticket.id, identity.id, 'discord');
-    await this.relayFromUser(ticket, identity, 'discord', message.content, await this.saveDiscordAttachments(message));
+    await this.relayFromUser(ticket, identity, 'discord', message.content, attachments);
     await message.react('✅').catch(() => null);
   }
 
   async onStaffThreadMessage(message: Message) {
-    if (message.author.bot || message.system) return;
+    if (!this.enabled || message.author.bot || message.system) return;
     const ticket = this.store.getTicketByThread(message.channelId);
     if (!ticket || !(await this.isSupport(message.author.id))) return;
     const staff = this.staffIdentityForDiscordUser(message.author);
@@ -174,28 +188,16 @@ class ModmailManager {
       message.sender_username ?? message.sender_uuid
     );
     const discordId = this.store.getAccounts(identity.id).find((acc) => acc.platform === 'discord')?.externalId;
-    const staff = discordId !== undefined && (await this.isSupport(discordId));
-    if (staff !== Boolean(identity.staff)) this.store.setStaff(identity.id, staff);
     const blacklist =
-      !staff && discordId !== undefined && this.application.database.getTicketBlacklistUserByUser(discordId);
-    if (blacklist && blacklist.active) {
+      discordId === undefined ? null : this.application.database.getTicketBlacklistUserByUser(discordId);
+    if (blacklist?.active) {
       await this.polyplus
         .send(groupId, `You are blacklisted from opening tickets. Reason: ${blacklist.reason}`, null)
         .catch(() => null);
       return;
     }
-    if (staff) {
-      const ticket = this.store.getOpenTicketByChannel('minecraft', groupId);
-      if (ticket) {
-        await this.relayFromStaff(ticket, { ...identity, staff: 1 }, 'minecraft', message.content, [], undefined, {
-          groupId,
-          messageId: message.id
-        });
-      }
-      return;
-    }
 
-    // Staff reply inside customers' groups, so only a customer's own group is theirs.
+    // Support groups only hold their owner and the Support account, so the sender is always the group's owner.
     this.store.setAccountChannel('minecraft', message.sender_uuid, groupId);
     const { ticket, opened } = await this.ticketFor(identity, 'minecraft');
     if (opened) {
@@ -272,7 +274,7 @@ class ModmailManager {
     const failed: string[] = [];
     for (const participant of this.store.getParticipants(ticket.id)) {
       if (participant.id === sender.id) continue;
-      const ok = await this.deliver(participant, sender, message.id, content, attachments).catch(() => false);
+      const ok = await this.deliver(participant, sender, false, message.id, content, attachments).catch(() => false);
       if (!ok) failed.push(participant.name);
     }
     await this.reportUndelivered(ticket, failed);
@@ -285,35 +287,22 @@ class ModmailManager {
     origin: ModmailPlatform | 'web',
     content: string,
     attachments: SavedAttachment[],
-    discordUser?: User,
-    polyplus?: { groupId: string; messageId: number }
+    discordUser?: User
   ): Promise<boolean> {
     const message = this.store.insertMessage(
-      {
-        ticketId: ticket.id,
-        identityId: staff.id,
-        platform: origin,
-        content,
-        internal: 0,
-        polyplusId: polyplus?.messageId
-      },
+      { ticketId: ticket.id, identityId: staff.id, platform: origin, content, internal: 0 },
       attachments
     );
-    if (origin !== 'discord') await this.postToThread(ticket, `**${staff.name}** (${origin})`, content, attachments);
+    if (origin !== 'discord') {
+      await this.postToThread(ticket, `**${staff.name}** (${origin})`, content, attachments).catch((error: unknown) =>
+        this.application.logError(toError(error))
+      );
+    }
     let delivered = false;
     const failed: string[] = [];
     for (const participant of this.store.getParticipants(ticket.id)) {
-      if (participant.staff) continue;
-      // Sent in game inside this player's own support chat, so they already have it.
-      if (
-        participant.platform === 'minecraft' &&
-        polyplus &&
-        this.getChannel(participant, 'minecraft') === polyplus.groupId
-      ) {
-        delivered = true;
-        continue;
-      }
-      const ok = await this.deliver(participant, staff, message.id, content, attachments, discordUser).catch(
+      if (participant.id === staff.id) continue;
+      const ok = await this.deliver(participant, staff, true, message.id, content, attachments, discordUser).catch(
         () => false
       );
       if (ok) delivered = true;
@@ -334,7 +323,6 @@ class ModmailManager {
     if (ticket.closed) throw new PolyHelperError('This ticket is already closed');
     this.store.closeTicket(ticket.id, closer.id, reason);
     for (const participant of this.store.getParticipants(ticket.id)) {
-      if (participant.staff) continue;
       await this.deliverNotice(
         participant,
         'Ticket closed',
@@ -352,7 +340,9 @@ class ModmailManager {
     if (ticket.closed) throw new PolyHelperError('This ticket is closed');
     const identity = this.identityForDiscordUser(user);
     const other = this.store.getOpenTicketFor(identity.id);
-    if (other && other.id !== ticket.id) throw new PolyHelperError(`${user} is already in another open ticket`);
+    if (this.opening.has(identity.id) || (other && other.id !== ticket.id)) {
+      throw new PolyHelperError(`${user} is already in another open ticket`);
+    }
     this.store.setParticipant(ticket.id, identity.id, 'discord');
     const notified = await this.deliverNotice(
       { ...identity, platform: 'discord' },
@@ -390,6 +380,7 @@ class ModmailManager {
   private async deliver(
     participant: ModmailParticipant,
     sender: ModmailIdentity,
+    asStaff: boolean,
     messageId: string,
     content: string,
     attachments: SavedAttachment[],
@@ -417,11 +408,11 @@ class ModmailManager {
     for (const [index, chunk] of chunks.entries()) {
       const embed = new EmbedHelper()
         .setAuthor({
-          name: sender.staff ? `${sender.name} (Support)` : sender.name,
+          name: asStaff ? `${sender.name} (Support)` : sender.name,
           iconURL: discordUser?.displayAvatarURL()
         })
         .setDescription(chunk || null)
-        .setColor(sender.staff ? 'Blue' : 'Gray');
+        .setColor(asStaff ? 'Blue' : 'Gray');
       await user.send({ embeds: [embed], files: index === chunks.length - 1 ? files : [] });
     }
     return true;
@@ -527,13 +518,18 @@ class ModmailManager {
     };
     // Discord CDN links expire, so this only keeps big files reachable for a while.
     if (attachment.size > this.config.web.maxUploadMB * 1024 * 1024) return { ...saved, remoteUrl: attachment.url };
-    await mkdir(this.config.attachmentsLocation, { recursive: true });
-    const response = await fetch(attachment.url);
-    if (!response.ok || !response.body) {
-      throw new PolyHelperError(`Could not download ${attachment.name} (${response.status})`);
+    try {
+      await mkdir(this.config.attachmentsLocation, { recursive: true });
+      const response = await fetch(attachment.url, { signal: AbortSignal.timeout(60_000) });
+      if (!response.ok || !response.body) {
+        throw new PolyHelperError(`Could not download ${attachment.name} (${response.status})`);
+      }
+      await pipeline(Readable.fromWeb(response.body as WebReadableStream), createWriteStream(this.filePath(id)));
+      return { ...saved, remoteUrl: null };
+    } catch (error) {
+      this.application.logError(toError(error));
+      return { ...saved, remoteUrl: attachment.url };
     }
-    await pipeline(Readable.fromWeb(response.body as WebReadableStream), createWriteStream(this.filePath(id)));
-    return { ...saved, remoteUrl: null };
   }
 }
 

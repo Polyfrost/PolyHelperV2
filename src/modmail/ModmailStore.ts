@@ -145,15 +145,6 @@ class ModmailStore {
       .get(identityId);
   }
 
-  /** The newest open ticket with a participant whose account on `platform` is reached through `channelId`. */
-  getOpenTicketByChannel(platform: ModmailPlatform, channelId: string): ModmailTicket | undefined {
-    return this.db
-      .prepare<[string, string], ModmailTicket>(
-        'SELECT t.* FROM modmailTickets t JOIN modmailParticipants p ON p.ticketId = t.id JOIN modmailAccounts a ON a.identityId = p.identityId WHERE t.closed = 0 AND a.platform = ? AND a.channelId = ? ORDER BY t.lastMessageTimestamp DESC'
-      )
-      .get(platform, channelId);
-  }
-
   private countOpenTickets(...identityIds: [string, string]): number {
     return (
       this.db

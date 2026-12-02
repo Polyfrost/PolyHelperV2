@@ -2,15 +2,16 @@ import BaseScript from '../private/BaseScript.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { toError } from '../../utils/miscUtils.ts';
+import { DiscordAPIError } from 'discord.js';
 
 const CursorKey = 'ModmailPolyPlusCursor';
-const MaxAttempts = 5;
+const SkipAfterMs = 10 * 60 * 1000;
 
 class PollPolyPlusSupportScript extends BaseScript {
   override readonly metadata = new ScriptMetadata('pollPolyPlusSupport').setSchedule(
     new IntervalScriptMetadataSchedule('5s')
   );
-  private failing = { id: 0, attempts: 0 };
+  private failing = { id: 0, since: 0 };
 
   override async execute(signal: AbortSignal) {
     const { database, modmail, discord } = this.scripts.application;
@@ -21,15 +22,19 @@ class PollPolyPlusSupportScript extends BaseScript {
       try {
         await modmail.onPolyPlusMessage(message);
       } catch (error) {
-        const attempts = this.failing.id === message.id ? this.failing.attempts + 1 : 1;
-        this.failing = { id: message.id, attempts };
-        this.scripts.application.logError(toError(error), [
-          { name: 'Script Id', value: this.metadata.id, format: 'Block' },
-          { name: 'PolyPlus message', value: String(message.id), format: 'Block' },
-          { name: 'Attempt', value: `${attempts}/${MaxAttempts}`, format: 'Block' }
-        ]);
-        // Retried on the next run, then skipped so one bad message can't block the queue.
-        if (attempts < MaxAttempts) return;
+        const first = this.failing.id !== message.id;
+        if (first) this.failing = { id: message.id, since: Date.now() };
+        const skip = error instanceof DiscordAPIError && Date.now() - this.failing.since >= SkipAfterMs;
+        if (first || skip) {
+          this.scripts.application.logError(toError(error), [
+            { name: 'Script Id', value: this.metadata.id, format: 'Block' },
+            { name: 'PolyPlus message', value: String(message.id), format: 'Block' },
+            { name: 'Action', value: skip ? 'Skipped' : 'Retrying', format: 'Block' }
+          ]);
+        }
+        // Discord rejecting a message (e.g. its thread was deleted) can't fix itself, so skip it after a while rather than
+        // block the queue. Anything else, like a Discord outage, retries until it goes through.
+        if (!skip) return;
       }
       database.setMetadataEntry({ key: CursorKey, value: String(message.id) });
     }

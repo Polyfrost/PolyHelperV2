@@ -161,7 +161,6 @@ class ModmailWeb implements Lifecycle {
     const row = (ticket: ModmailTicket) => {
       const people = this.modmail.store
         .getParticipants(ticket.id)
-        .filter((participant) => !participant.staff)
         .map((participant) => escapeHtml(participant.name))
         .join(', ');
       return `<li><a href="/t/${ticket.id}">${people || 'unknown'}</a> <small>${this.time(ticket.lastMessageTimestamp)}</small></li>`;
