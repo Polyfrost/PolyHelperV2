@@ -58,7 +58,7 @@ class ModmailManager {
   }
 
   get enabled(): boolean {
-    return this.config.enabled;
+    return this.config.enabled && this.config.channelId !== null;
   }
 
   private get client() {
@@ -75,7 +75,12 @@ class ModmailManager {
   }
 
   async getThread(ticket: ModmailTicket): Promise<AnyThreadChannel> {
-    const thread = await this.client.channels.fetch(ticket.threadId);
+    const thread = await this.client.channels.fetch(ticket.threadId).catch((error: unknown) => {
+      if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownChannel) {
+        this.store.closeTicket(ticket.id, null, 'Staff thread was deleted');
+      }
+      throw error;
+    });
     if (!thread?.isThread()) throw new PolyHelperError('Could not find the staff thread for this ticket');
     return thread;
   }
@@ -138,22 +143,27 @@ class ModmailManager {
       return;
     }
 
-    const attachments = await this.saveDiscordAttachments(message);
-    const identity = this.identityForDiscordUser(message.author);
-    const { ticket, opened } = await this.ticketFor(identity, 'discord', message.author);
-    if (opened) {
-      await message
-        .reply({
-          embeds: [
-            new EmbedHelper()
-              .setTitle('Support ticket opened')
-              .setDescription('Our support team will answer here. Send any logs, screenshots or videos in this chat.')
-          ]
-        })
-        .catch((error: unknown) => this.application.logError(toError(error)));
+    try {
+      const attachments = await this.saveDiscordAttachments(message);
+      const identity = this.identityForDiscordUser(message.author);
+      const { ticket, opened } = await this.ticketFor(identity, 'discord', message.author);
+      if (opened) {
+        await message
+          .reply({
+            embeds: [
+              new EmbedHelper()
+                .setTitle('Support ticket opened')
+                .setDescription('Our support team will answer here. Send any logs, screenshots or videos in this chat.')
+            ]
+          })
+          .catch((error: unknown) => this.application.logError(toError(error)));
+      }
+      this.store.setParticipant(ticket.id, identity.id, 'discord');
+      await this.relayFromUser(ticket, identity, 'discord', message.content, attachments);
+    } catch (error) {
+      await message.reply('Could not reach the support team. Please send this again later.').catch(() => null);
+      throw error;
     }
-    this.store.setParticipant(ticket.id, identity.id, 'discord');
-    await this.relayFromUser(ticket, identity, 'discord', message.content, attachments);
     await message.react('✅').catch(() => null);
   }
 
@@ -319,8 +329,9 @@ class ModmailManager {
     await thread.send({ content: `Could not deliver to ${failed.join(', ')}`, allowedMentions: { parse: [] } });
   }
 
-  async close(ticket: ModmailTicket, closer: ModmailIdentity, reason: string) {
+  async close(ticket: ModmailTicket, closer: ModmailIdentity, fullReason: string) {
     if (ticket.closed) throw new PolyHelperError('This ticket is already closed');
+    const reason = fullReason.slice(0, 1000);
     this.store.closeTicket(ticket.id, closer.id, reason);
     for (const participant of this.store.getParticipants(ticket.id)) {
       await this.deliverNotice(
@@ -372,7 +383,11 @@ class ModmailManager {
       throw new PolyHelperError(`Could not find the Minecraft account \`${username}\``);
     }
     const uuid = toDashedUuid(profile.id);
+    const existing = this.store.getAccount('minecraft', uuid);
     const identity = this.identityForDiscordUser(user);
+    if (this.opening.has(identity.id) || (existing && this.opening.has(existing.identityId))) {
+      throw new PolyHelperError('A ticket is still opening. Try again in a moment');
+    }
     this.store.linkAccount(identity.id, 'minecraft', uuid, profile.name);
     return { uuid, name: profile.name };
   }

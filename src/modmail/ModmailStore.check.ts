@@ -78,6 +78,22 @@ store.closeTicket(ticket.id, user.id, 'done');
 assert.equal(store.getOpenTicketFor(user.id), undefined);
 assert.equal(store.getTickets(true, 10).length, 2);
 
+const erin = store.ensureIdentity('minecraft', 'uuid-z', 'ErinMC');
+const deletedThread = store.insertTicket('thread-5', erin.id, 'minecraft');
+const erinMessage = {
+  ticketId: deletedThread.id,
+  identityId: erin.id,
+  platform: 'minecraft',
+  content: 'x',
+  internal: 0
+} as const;
+const saved = store.insertMessage({ ...erinMessage, polyplusId: 9 }, []);
+store.closeTicket(deletedThread.id, null, 'Staff thread was deleted');
+const reopened = store.insertTicket('thread-6', erin.id, 'minecraft');
+assert.equal(store.insertMessage({ ...erinMessage, ticketId: reopened.id, polyplusId: 9 }, []).id, saved.id);
+assert.equal(store.getMessages(reopened.id).length, 1);
+assert.equal(store.getMessages(deletedThread.id).length, 0);
+
 assert.deepEqual(splitMessage('a'.repeat(5), 2), ['aa', 'aa', 'a']);
 assert.deepEqual(splitMessage('ab\ncd', 4), ['ab', 'cd']);
 assert.deepEqual(splitMessage('', 10), ['']);

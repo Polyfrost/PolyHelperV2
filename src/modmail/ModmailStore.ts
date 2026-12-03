@@ -186,9 +186,9 @@ class ModmailStore {
     return ticket;
   }
 
-  closeTicket(id: string, closedBy: string, reason: string) {
+  closeTicket(id: string, closedBy: string | null, reason: string) {
     this.db
-      .prepare('UPDATE modmailTickets SET closed = 1, closedBy = ?, closedReason = ? WHERE id = ?')
+      .prepare('UPDATE modmailTickets SET closed = 1, closedBy = ?, closedReason = ? WHERE id = ? AND closed = 0')
       .run(closedBy, reason, id);
   }
 
@@ -222,6 +222,10 @@ class ModmailStore {
       const existing = this.db
         .prepare<[number], ModmailMessage>('SELECT * FROM modmailMessages WHERE polyplusId = ?')
         .get(data.polyplusId);
+      if (existing && existing.ticketId !== data.ticketId) {
+        this.db.prepare('UPDATE modmailMessages SET ticketId = ? WHERE id = ?').run(data.ticketId, existing.id);
+        return { ...existing, ticketId: data.ticketId };
+      }
       if (existing) return existing;
     }
     const message: ModmailMessage = {

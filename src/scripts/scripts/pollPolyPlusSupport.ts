@@ -1,17 +1,17 @@
 import BaseScript from '../private/BaseScript.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
-import { DiscordAPIError } from 'discord.js';
 import { toError } from '../../utils/miscUtils.ts';
 
 const CursorKey = 'ModmailPolyPlusCursor';
-const SkipAfterMs = 10 * 60 * 1000;
+const MaxAttempts = 60;
 
 class PollPolyPlusSupportScript extends BaseScript {
   override readonly metadata = new ScriptMetadata('pollPolyPlusSupport').setSchedule(
     new IntervalScriptMetadataSchedule('5s')
   );
-  private failing = { id: 0, since: 0 };
+  private failingId = 0;
+  private attempts = 0;
 
   override async execute(signal: AbortSignal) {
     const { database, modmail, discord } = this.scripts.application;
@@ -22,21 +22,19 @@ class PollPolyPlusSupportScript extends BaseScript {
       try {
         await modmail.onPolyPlusMessage(message);
       } catch (error) {
-        const first = this.failing.id !== message.id;
-        if (first) this.failing = { id: message.id, since: Date.now() };
-        const skip = error instanceof DiscordAPIError && Date.now() - this.failing.since >= SkipAfterMs;
-        if (first || skip) {
+        if (this.failingId !== message.id) {
+          this.failingId = message.id;
+          this.attempts = 0;
+        }
+        const skipped = ++this.attempts >= MaxAttempts;
+        if (this.attempts === 1 || skipped) {
           this.scripts.application.logError(toError(error), [
             { name: 'Script Id', value: this.metadata.id, format: 'Block' },
             { name: 'PolyPlus message', value: String(message.id), format: 'Block' },
-            { name: 'Action', value: skip ? 'Skipped' : 'Retrying', format: 'Block' }
+            { name: 'Attempt', value: skipped ? `${this.attempts}, skipped` : String(this.attempts), format: 'Block' }
           ]);
         }
-        /*
-         * Discord rejecting a message (e.g. its thread was deleted) can't fix itself, so skip it after a while rather than
-         * block the queue. Anything else, like a Discord outage, retries until it goes through.
-         */
-        if (!skip) return;
+        if (!skipped) return;
       }
       database.setMetadataEntry({ key: CursorKey, value: String(message.id) });
     }
