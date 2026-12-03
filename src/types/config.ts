@@ -158,32 +158,37 @@ export const ConfigModmailPolyPlus = zod
     bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
   })
   .meta({ description: 'Bridge to in-game PolyPlus support chats' });
+export const ConfigModmailBase = zod.object({
+  pingRoleId: zod
+    .string()
+    .nullable()
+    .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
+  maxUploadMB: zod
+    .number()
+    .positive()
+    .meta({ description: 'Largest file the bot re-uploads. Bigger files are sent as a link to the staff website' }),
+  attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
+  polyplus: ConfigModmailPolyPlus,
+  web: ConfigModmailWeb
+});
 export const ConfigModmail = zod
-  .object({
-    enabled: zod.boolean().meta({ description: 'Should users be able to open tickets by DMing the bot' }),
-    guildId: zod
-      .string()
-      .nullable()
-      .meta({ description: 'Server the staff channel is in. If null, the main server is used' }),
-    channelId: zod
-      .string()
-      .nullable()
-      .meta({
-        description:
-          'Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions'
-      }),
-    pingRoleId: zod
-      .string()
-      .nullable()
-      .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
-    maxUploadMB: zod
-      .number()
-      .positive()
-      .meta({ description: 'Largest file the bot re-uploads. Bigger files are sent as a link to the staff website' }),
-    attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
-    polyplus: ConfigModmailPolyPlus,
-    web: ConfigModmailWeb
-  })
+  .discriminatedUnion('enabled', [
+    ConfigModmailBase.extend({
+      enabled: zod.literal(true),
+      guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
+      channelId: zod
+        .string()
+        .meta({
+          description:
+            'Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions'
+        })
+    }),
+    ConfigModmailBase.extend({
+      enabled: zod.literal(false),
+      guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' }),
+      channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
+    })
+  ])
   .meta({ description: 'Configuration options for DM based support tickets' });
 
 export const Config = zod.object({

@@ -58,7 +58,7 @@ class ModmailManager {
   }
 
   get enabled(): boolean {
-    return this.config.enabled && this.config.channelId !== null;
+    return this.config.enabled;
   }
 
   private get client() {

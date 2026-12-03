@@ -1,7 +1,7 @@
 import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import PolyHelperError from '../../private/error.ts';
 import { type AutocompleteInteraction, type ChatInputCommandInteraction, MessageFlags, REST, Routes } from 'discord.js';
-import { InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
+import { InteractionFlag, InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
 import { isInteractionInsideOfGuild } from '../../utils/discordUtils.ts';
 import { toCamelCase, upperFirst } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
@@ -94,8 +94,11 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
     const { modmail } = this.discord.application.config;
     const deployments = [{ guildId: serverId, body: [...commands, ...contextMenus] }];
     // The staff server only gets /modmail, so its admins can't run main-server commands there.
-    if (modmail.enabled && modmail.guildId !== null && modmail.guildId !== serverId) {
-      deployments.push({ guildId: modmail.guildId, body: commands.filter((command) => command.name === 'modmail') });
+    if (modmail.enabled && modmail.guildId !== serverId) {
+      deployments.push({
+        guildId: modmail.guildId,
+        body: commands.filter((command) => command.flags.includes(InteractionFlag.ModmailFlag))
+      });
     }
     for (const { guildId, body } of deployments) {
       await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body });

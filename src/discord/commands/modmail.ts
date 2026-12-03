@@ -1,7 +1,12 @@
 import DiscordCommand from '../private/interactions/commands/DiscordCommand.ts';
 import DiscordCommandMetadata from '../private/interactions/commands/DiscordCommandMetadata.ts';
 import PolyHelperError from '../../private/error.ts';
-import { InteractionPermission, InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
+import {
+  InteractionFlag,
+  InteractionPermission,
+  InteractionResponse,
+  type InteractionWithGuild
+} from '../../types/discord.ts';
 import type { ChatInputCommandInteraction } from 'discord.js';
 import type { ModmailTicket } from '../../types/modmail.ts';
 
@@ -43,7 +48,8 @@ class ModmailCommand extends DiscordCommand {
         )
     )
     .setResponse(InteractionResponse.Ephemeral)
-    .setPermission(InteractionPermission.Support);
+    .setPermission(InteractionPermission.Support)
+    .setFlags(InteractionFlag.ModmailFlag);
 
   private getModmailTicket(interaction: InteractionWithGuild<ChatInputCommandInteraction>): ModmailTicket {
     const ticket = this.discord.application.modmail.store.getTicketByThread(interaction.channelId);
