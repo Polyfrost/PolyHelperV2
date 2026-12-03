@@ -131,7 +131,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Wed, 02 Dec 2026 16:49:51 GMT` (`1796230191247`)
+`Thu, 03 Dec 2026 00:19:49 GMT` (`1796257189894`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

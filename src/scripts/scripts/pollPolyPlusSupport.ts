@@ -1,8 +1,8 @@
 import BaseScript from '../private/BaseScript.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
-import { toError } from '../../utils/miscUtils.ts';
 import { DiscordAPIError } from 'discord.js';
+import { toError } from '../../utils/miscUtils.ts';
 
 const CursorKey = 'ModmailPolyPlusCursor';
 const SkipAfterMs = 10 * 60 * 1000;
@@ -32,8 +32,10 @@ class PollPolyPlusSupportScript extends BaseScript {
             { name: 'Action', value: skip ? 'Skipped' : 'Retrying', format: 'Block' }
           ]);
         }
-        // Discord rejecting a message (e.g. its thread was deleted) can't fix itself, so skip it after a while rather than
-        // block the queue. Anything else, like a Discord outage, retries until it goes through.
+        /*
+         * Discord rejecting a message (e.g. its thread was deleted) can't fix itself, so skip it after a while rather than
+         * block the queue. Anything else, like a Discord outage, retries until it goes through.
+         */
         if (!skip) return;
       }
       database.setMetadataEntry({ key: CursorKey, value: String(message.id) });

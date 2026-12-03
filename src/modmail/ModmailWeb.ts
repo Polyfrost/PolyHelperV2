@@ -1,10 +1,10 @@
 import PolyHelperError from '../private/error.ts';
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http';
+import { ModmailNotePrefix } from './ModmailManager.ts';
 import { createReadStream } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import { toError } from '../utils/miscUtils.ts';
-import { ModmailNotePrefix } from './ModmailManager.ts';
 import type Application from '../Application.ts';
 import type { Lifecycle } from '../private/Lifecycle.ts';
 import type { ModmailIdentity, ModmailTicket } from '../types/modmail.ts';
@@ -307,8 +307,10 @@ class ModmailWeb implements Lifecycle {
     return true;
   }
 
-  // ponytail: buffers the whole body (capped at web.maxUploadMB) and lets fetch's Request parse it. Stream to disk if
-  // uploads get big enough for memory to matter.
+  /*
+   * ponytail: buffers the whole body (capped at web.maxUploadMB) and lets fetch's Request parse it. Stream to disk if
+   * uploads get big enough for memory to matter.
+   */
   private async readForm(req: IncomingMessage): Promise<FormData | null> {
     const maxBytes = this.config.maxUploadMB * 1024 * 1024;
     if (Number(req.headers['content-length'] ?? 0) > maxBytes) return null;
