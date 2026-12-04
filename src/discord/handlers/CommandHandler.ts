@@ -49,7 +49,7 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
         throw new PolyHelperError('Please run this interaction inside of a guild');
       }
       if (element.metadata.fetchGuildMember) {
-        interaction.member = await (this.discord.guild ?? interaction.guild).members.fetch(interaction.user.id);
+        interaction.member = await interaction.guild.members.fetch(interaction.user.id);
       }
 
       const hasPermission = await this.checkPermission(interaction, element.metadata.permission).catch(
@@ -87,7 +87,8 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
       'base64'
     ).toString('ascii');
 
-    const commands = this.elements.map((command) => command.metadata.toJSON());
+    const elements = [...this.elements];
+    const commands = elements.map((command) => command.metadata.toJSON());
     const contextMenus = this.discord.contextMenuHandler.elements.map((contextMenu) => contextMenu.metadata.toJSON());
 
     const { serverId } = this.discord.application.config.discord;
@@ -97,7 +98,7 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
     if (modmail.enabled && modmail.guildId !== serverId) {
       deployments.push({
         guildId: modmail.guildId,
-        body: commands.filter((command) => command.flags.includes(InteractionFlag.ModmailFlag))
+        body: commands.filter((_, index) => elements[index]!.metadata.flags.includes(InteractionFlag.ModmailFlag))
       });
     }
     for (const { guildId, body } of deployments) {

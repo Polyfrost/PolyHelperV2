@@ -57,20 +57,9 @@
     "guildId": null,
     "channelId": null,
     "pingRoleId": null,
-    "maxUploadMB": 10,
-    "attachmentsLocation": "./data/modmail",
-    "attachmentsMaxMB": 5000,
     "polyplus": {
-      "enabled": false,
       "apiUrl": "https://plus.polyfrost.org",
       "bridgeToken": "SUPPORT_BRIDGE_TOKEN"
-    },
-    "web": {
-      "enabled": false,
-      "port": 3000,
-      "publicUrl": "http://localhost:3000",
-      "maxUploadMB": 100,
-      "clientSecret": "DISCORD_CLIENT_SECRET"
     }
   },
   "other": {

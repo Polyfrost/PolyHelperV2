@@ -18,7 +18,7 @@ class PollPolyPlusSupportScript extends BaseScript {
   override async execute(signal: AbortSignal) {
     const { application } = this.scripts;
     const { database, modmail, discord } = application;
-    if (!modmail.enabled || !modmail.polyplus.enabled || !discord.isClientOnline()) return;
+    if (!modmail.enabled || !discord.isClientOnline()) return;
     const cursor = Number(database.getMetadataEntry(CursorKey)?.value ?? 0);
     for (const message of await modmail.polyplus.getMessages(cursor)) {
       if (signal.aborted) return;

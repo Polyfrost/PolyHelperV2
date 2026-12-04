@@ -11,7 +11,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `discord`       | `object`           | Configuration options for discord related stuff                                      |
 | `logger`        | `object`           | Configuration options for the logger                                                 |
 | `sparkAnalysis` | `object`           | Configuration options for spark profile analysis                                     |
-| `modmail`       | `object OR object` | Configuration options for DM based support tickets                                   |
+| `modmail`       | `object OR object` | Configuration options for in-game PolyPlus support tickets                           |
 | `other`         | `object`           | Configuration options for misc/other stuff or things that don't have a good location |
 
 ## discord
@@ -100,7 +100,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Thu, 03 Dec 2026 00:37:59 GMT` (`1796258279245`)
+`Fri, 04 Dec 2026 16:35:29 GMT` (`1796402129067`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

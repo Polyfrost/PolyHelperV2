@@ -4,15 +4,10 @@ import type { PolyPlusSupportMessage } from '../types/modmail.ts';
 
 /** Client for the PolyPlus backend's `/v1/support` bridge API. */
 class PolyPlusBridge {
-  private maxMessageLength?: number;
   constructor(private readonly application: Application) {}
 
   private get config() {
     return this.application.config.modmail.polyplus;
-  }
-
-  get enabled(): boolean {
-    return this.application.config.modmail.enabled && this.config.enabled;
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -32,8 +27,7 @@ class PolyPlusBridge {
   }
 
   async getMaxMessageLength(): Promise<number> {
-    this.maxMessageLength ??= (await this.request<{ max_message_length: number }>('/info')).max_message_length;
-    return this.maxMessageLength;
+    return (await this.request<{ max_message_length: number }>('/info')).max_message_length;
   }
 
   async getMessages(after: number): Promise<PolyPlusSupportMessage[]> {
@@ -44,10 +38,12 @@ class PolyPlusBridge {
   }
 
   /**
-   * Sends as the shared Support account. A repeat with the same `idempotencyKey` (a UUID) in the same group returns the
-   * original instead of sending again.
+   * Sends as the shared Support account. Throws if over the backend's length limit. A repeat with the same `idempotencyKey` (a
+   * UUID) in the same group returns the original instead of sending again.
    */
   async send(groupId: string, content: string, idempotencyKey?: string): Promise<void> {
+    const max = await this.getMaxMessageLength();
+    if ([...content].length > max) throw new Error(`Message exceeds PolyPlus limit of ${max} characters`);
     await this.request(`/groups/${encodeURIComponent(groupId)}/messages`, {
       method: 'POST',
       body: JSON.stringify({ content, idempotency_key: idempotencyKey })

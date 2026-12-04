@@ -1,9 +1,4 @@
-import {
-  ApplicationIntegrationType,
-  ContextMenuCommandBuilder,
-  InteractionContextType,
-  type RESTPostAPIContextMenuApplicationCommandsJSONBody
-} from 'discord.js';
+import { ApplicationIntegrationType, ContextMenuCommandBuilder, InteractionContextType } from 'discord.js';
 import { type InteractionFlag, InteractionPermission, InteractionResponse } from '../../../../types/discord.ts';
 
 class DiscordContextMenuMetadata extends ContextMenuCommandBuilder {
@@ -66,10 +61,6 @@ class DiscordContextMenuMetadata extends ContextMenuCommandBuilder {
 
   get cleanErrorTitle(): string | null {
     return this.#cleanErrorTitle;
-  }
-
-  override toJSON(): RESTPostAPIContextMenuApplicationCommandsJSONBody & { flags: InteractionFlag[] } {
-    return { ...super.toJSON(), flags: this.flags };
   }
 }
 

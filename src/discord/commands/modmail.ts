@@ -13,30 +13,12 @@ import type { ModmailTicket } from '../../types/modmail.ts';
 class ModmailCommand extends DiscordCommand {
   override readonly metadata = new DiscordCommandMetadata()
     .setName('modmail')
-    .setDescription('Manage DM support tickets')
+    .setDescription('Manage in-game support tickets')
     .addSubcommand((subcommand) =>
       subcommand
         .setName('close')
         .setDescription('Close this modmail ticket')
         .addStringOption((option) => option.setName('reason').setDescription('Why the ticket is closed'))
-    )
-    .addSubcommand((subcommand) =>
-      subcommand
-        .setName('add')
-        .setDescription('Add a Discord user to this modmail ticket')
-        .addUserOption((option) => option.setName('user').setDescription('The user to add').setRequired(true))
-    )
-    .addSubcommand((subcommand) =>
-      subcommand
-        .setName('remove')
-        .setDescription('Remove a Discord user from this modmail ticket')
-        .addUserOption((option) => option.setName('user').setDescription('The user to remove').setRequired(true))
-    )
-    .addSubcommand((subcommand) =>
-      subcommand
-        .setName('open')
-        .setDescription('Open a modmail ticket with a Discord user')
-        .addUserOption((option) => option.setName('user').setDescription('The user to contact').setRequired(true))
     )
     .addSubcommand((subcommand) =>
       subcommand
@@ -61,36 +43,7 @@ class ModmailCommand extends DiscordCommand {
     const { modmail } = this.discord.application;
     const ticket = this.getModmailTicket(interaction);
     await interaction.followUp({ content: 'Closing...' });
-    await modmail.close(ticket.id, modmail.staffIdentityForDiscordUser(interaction.user), this.getReason(interaction));
-  }
-
-  async executeAdd(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const ticket = this.getModmailTicket(interaction);
-    await this.discord.application.modmail.addDiscordParticipant(
-      ticket.id,
-      interaction.options.getUser('user', true),
-      interaction.user
-    );
-    await interaction.followUp({ content: 'Added.' });
-  }
-
-  async executeRemove(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const ticket = this.getModmailTicket(interaction);
-    await this.discord.application.modmail.removeParticipant(
-      ticket.id,
-      interaction.options.getUser('user', true),
-      interaction.user
-    );
-    await interaction.followUp({ content: 'Removed.' });
-  }
-
-  async executeOpen(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const { modmail } = this.discord.application;
-    if (!modmail.enabled) throw new PolyHelperError('Modmail is disabled');
-    const user = interaction.options.getUser('user', true);
-    const { ticket, opened } = await modmail.ticketFor(modmail.identityForDiscordUser(user), 'discord', user);
-    if (!opened) return await interaction.followUp({ content: `They already have a ticket: <#${ticket.threadId}>` });
-    await interaction.followUp({ content: `Opened <#${ticket.threadId}>. Messages there are sent to ${user}.` });
+    await modmail.close(ticket.id, modmail.identityForDiscordUser(interaction.user), this.getReason(interaction));
   }
 
   async executeLink(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {

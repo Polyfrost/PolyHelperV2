@@ -2,7 +2,6 @@ import CacheHandler from './private/CacheHandler.ts';
 import DatabaseManager from './database/DatabaseManager.ts';
 import DiscordManager from './discord/DiscordManager.ts';
 import ModmailManager from './modmail/ModmailManager.ts';
-import ModmailWeb from './modmail/ModmailWeb.ts';
 import PolyHelperError from './private/error.ts';
 import ScriptManager from './scripts/ScriptManager.ts';
 import SparkManager from './spark/SparkManager.ts';
@@ -25,7 +24,6 @@ class Application implements Lifecycle {
   readonly database: DatabaseManager;
   readonly discord: DiscordManager;
   readonly modmail: ModmailManager;
-  readonly modmailWeb: ModmailWeb;
   readonly scripts: ScriptManager;
   readonly spark: SparkManager;
   static readonly cache: CacheHandler = new CacheHandler();
@@ -33,7 +31,6 @@ class Application implements Lifecycle {
     this.database = new DatabaseManager(this);
     this.discord = new DiscordManager(this);
     this.modmail = new ModmailManager(this);
-    this.modmailWeb = new ModmailWeb(this);
     this.scripts = new ScriptManager(this);
     this.spark = new SparkManager(this);
   }
@@ -57,7 +54,6 @@ class Application implements Lifecycle {
       await this.database.start();
       await this.discord.start();
       await this.scripts.start();
-      await this.modmailWeb.start();
       this.state = 'running';
     } catch (error: unknown) {
       try {
@@ -73,12 +69,7 @@ class Application implements Lifecycle {
     if (this.state === 'stopping' || this.state === 'idle') return;
     this.state = 'stopping';
     const errors: unknown[] = [];
-    for (const stop of [
-      () => this.modmailWeb.stop(),
-      () => this.scripts.stop(),
-      () => this.discord.stop(),
-      () => this.database.stop()
-    ]) {
+    for (const stop of [() => this.scripts.stop(), () => this.discord.stop(), () => this.database.stop()]) {
       try {
         await stop();
       } catch (error: unknown) {

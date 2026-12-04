@@ -15,7 +15,6 @@ import {
   type Guild,
   Message,
   MessageFlags,
-  Partials,
   PermissionFlagsBits,
   type SendableChannels
 } from 'discord.js';
@@ -70,10 +69,8 @@ class DiscordManager implements Lifecycle {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
-        GatewayIntentBits.GuildModeration,
-        GatewayIntentBits.DirectMessages
-      ],
-      partials: [Partials.Channel]
+        GatewayIntentBits.GuildModeration
+      ]
     });
     client.discordManager = this;
     this.client = client;

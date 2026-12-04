@@ -131,49 +131,17 @@ export const ConfigSparkAnalysis = zod
   })
   .meta({ description: 'Configuration options for spark profile analysis' });
 
-export const ConfigModmailWeb = zod
-  .object({
-    enabled: zod.boolean().meta({ description: 'Should the staff website be served' }),
-    port: zod.number().int().positive().meta({ description: 'Port the staff website listens on' }),
-    publicUrl: zod
-      .string()
-      .meta({
-        description: 'Public URL of the staff website, without a trailing slash. Used for links and Discord login'
-      }),
-    maxUploadMB: zod
-      .number()
-      .positive()
-      .meta({ description: 'Largest attachment saved for the website. Bigger ones stay as Discord links' }),
-    clientSecret: zod
-      .string()
-      .meta({ description: "The Discord application's OAuth2 client secret, used for staff login" })
-  })
-  .meta({ description: 'Staff website for reading and answering modmail tickets' });
-export const ConfigModmailPolyPlus = zod
-  .object({
-    enabled: zod
-      .boolean()
-      .meta({ description: 'Should players be able to open tickets from the in-game Support chat' }),
-    apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
-    bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
-  })
-  .meta({ description: 'Bridge to in-game PolyPlus support chats' });
 export const ConfigModmailBase = zod.object({
   pingRoleId: zod
     .string()
     .nullable()
     .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
-  maxUploadMB: zod
-    .number()
-    .positive()
-    .meta({ description: 'Largest file the bot re-uploads. Bigger files are sent as a link to the staff website' }),
-  attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
-  attachmentsMaxMB: zod
-    .number()
-    .positive()
-    .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' }),
-  polyplus: ConfigModmailPolyPlus,
-  web: ConfigModmailWeb
+  polyplus: zod
+    .object({
+      apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
+      bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
+    })
+    .meta({ description: 'Bridge to in-game PolyPlus support chats' })
 });
 export const ConfigModmail = zod
   .discriminatedUnion('enabled', [
@@ -193,7 +161,7 @@ export const ConfigModmail = zod
       channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
     })
   ])
-  .meta({ description: 'Configuration options for DM based support tickets' });
+  .meta({ description: 'Configuration options for in-game PolyPlus support tickets' });
 
 export const Config = zod.object({
   $schema: zod.string().meta({ description: '!IMPORTANT DO NOT TOUCH\nConfig schema format path' }),
