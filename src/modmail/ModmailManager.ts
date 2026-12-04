@@ -241,7 +241,7 @@ class ModmailManager {
       discordId === undefined ? null : this.application.database.getTicketBlacklistUserByUser(discordId);
     if (blacklist?.active) {
       await this.polyplus
-        .send(groupId, `You are blacklisted from opening tickets. Reason: ${blacklist.reason}`, null)
+        .send(groupId, `You are blacklisted from opening tickets. Reason: ${blacklist.reason}`)
         .catch(() => null);
       return;
     }
@@ -251,7 +251,7 @@ class ModmailManager {
     await this.onSenderTicket(identity, 'minecraft', undefined, async (ticket, opened) => {
       if (opened) {
         await this.polyplus
-          .send(groupId, 'Support ticket opened. Our support team will answer here.', null)
+          .send(groupId, 'Support ticket opened. Our support team will answer here.')
           .catch(() => null);
       }
       this.store.setParticipant(ticket.id, identity.id, 'minecraft');
@@ -429,17 +429,24 @@ class ModmailManager {
       throw new PolyHelperError(`Could not find the Minecraft account \`${username}\``);
     }
     const uuid = toDashedUuid(profile.id);
-    return this.inOrder(`discord:${user.id}`, () =>
-      this.inOrder(`minecraft:${uuid}`, async () => {
+    return this.inOrder(`discord:${user.id}`, () => {
+      const identity = this.identityForDiscordUser(user);
+      const replaced = this.store.getAccounts(identity.id).find((acc) => acc.platform === 'minecraft')?.externalId;
+      const link = async () => {
         const existing = this.store.getAccount('minecraft', uuid);
-        const identity = this.identityForDiscordUser(user);
         if (this.opening.has(identity.id) || (existing && this.opening.has(existing.identityId))) {
           throw new PolyHelperError('A ticket is still opening. Try again in a moment');
         }
         this.store.linkAccount(identity.id, 'minecraft', uuid, profile.name);
         return { uuid, name: profile.name };
-      })
-    );
+      };
+      /*
+       * Also waits out the replaced account's queue, so its in-flight message can't land in this identity's ticket
+       * after the switch. Locked in sorted order so two crossing relinks can't deadlock.
+       */
+      const [first, second] = [...new Set([uuid, replaced ?? uuid])].sort();
+      return this.inOrder(`minecraft:${first!}`, () => (second ? this.inOrder(`minecraft:${second}`, link) : link()));
+    });
   }
 
   private async deliver(
@@ -456,14 +463,7 @@ class ModmailManager {
         const url = this.fileUrl(attachment) ?? attachment.sourceUrl;
         return url ? `${attachment.name}: ${url}` : attachment.name;
       });
-      const senderUuid = this.store.getAccounts(sender.id).find((acc) => acc.platform === 'minecraft')?.externalId;
-      const text = [senderUuid ? '' : `[${sender.name}] `, content].join('');
-      return await this.sendToMinecraft(
-        participant,
-        [text, ...links].filter(Boolean).join('\n'),
-        senderUuid ?? null,
-        messageId
-      );
+      return await this.sendToMinecraft(participant, [`[${sender.name}] ${content}`, ...links].join('\n'), messageId);
     }
     if (participant.platform !== 'discord') return false;
     const user = await this.getDiscordUser(participant);
@@ -485,7 +485,7 @@ class ModmailManager {
 
   private async deliverNotice(participant: ModmailParticipant, title: string, description: string) {
     if (participant.platform === 'minecraft') {
-      return await this.sendToMinecraft(participant, `${title}. ${description}`, null);
+      return await this.sendToMinecraft(participant, `${title}. ${description}`);
     }
     if (participant.platform !== 'discord') return false;
     const user = await this.getDiscordUser(participant);
@@ -498,18 +498,13 @@ class ModmailManager {
     return this.store.getAccounts(identity.id).find((acc) => acc.platform === platform)?.channelId ?? null;
   }
 
-  private async sendToMinecraft(
-    participant: ModmailParticipant,
-    text: string,
-    asUuid: string | null,
-    idempotencyKey?: string
-  ) {
+  private async sendToMinecraft(participant: ModmailParticipant, text: string, idempotencyKey?: string) {
     const groupId = this.getChannel(participant, 'minecraft');
     if (!this.polyplus.enabled || !groupId) return false;
     const max = await this.polyplus.getMaxMessageLength();
     for (const [index, chunk] of splitMessage(text, max).entries()) {
       if (!chunk.trim()) continue;
-      await this.polyplus.send(groupId, chunk, asUuid, idempotencyKey && chunkKey(idempotencyKey, index));
+      await this.polyplus.send(groupId, chunk, idempotencyKey && chunkKey(idempotencyKey, index));
     }
     return true;
   }

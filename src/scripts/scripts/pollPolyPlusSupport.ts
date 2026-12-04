@@ -4,17 +4,20 @@ import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { toError } from '../../utils/miscUtils.ts';
 
 const CursorKey = 'ModmailPolyPlusCursor';
+/** `<message id>:<failed attempts>` of the message blocking the cursor. */
+const FailingKey = 'ModmailPolyPlusFailing';
 const LogEvery = 12;
+/** About 5 minutes at the 5s interval. The cursor is global, so one broken ticket must not block every other one. */
+const MaxAttempts = 60;
 
 class PollPolyPlusSupportScript extends BaseScript {
   override readonly metadata = new ScriptMetadata('pollPolyPlusSupport').setSchedule(
     new IntervalScriptMetadataSchedule('5s')
   );
-  private failingId = 0;
-  private attempts = 0;
 
   override async execute(signal: AbortSignal) {
-    const { database, modmail, discord } = this.scripts.application;
+    const { application } = this.scripts;
+    const { database, modmail, discord } = application;
     if (!modmail.enabled || !modmail.polyplus.enabled || !discord.isClientOnline()) return;
     const cursor = Number(database.getMetadataEntry(CursorKey)?.value ?? 0);
     for (const message of await modmail.polyplus.getMessages(cursor)) {
@@ -22,18 +25,27 @@ class PollPolyPlusSupportScript extends BaseScript {
       try {
         await modmail.onPolyPlusMessage(message);
       } catch (error) {
-        if (this.failingId !== message.id) {
-          this.failingId = message.id;
-          this.attempts = 0;
-        }
-        if (this.attempts++ % LogEvery === 0) {
-          this.scripts.application.logError(toError(error), [
+        const [failingId, failed = 0] = (database.getMetadataEntry(FailingKey)?.value ?? '').split(':').map(Number);
+        const attempts = failingId === message.id ? failed + 1 : 1;
+        const skip = attempts >= MaxAttempts;
+        if (skip || attempts % LogEvery === 1) {
+          application.logError(toError(error), [
             { name: 'Script Id', value: this.metadata.id, format: 'Block' },
             { name: 'PolyPlus message', value: String(message.id), format: 'Block' },
-            { name: 'Polling stuck, attempts', value: String(this.attempts), format: 'Block' }
+            {
+              name: skip ? 'Skipped after attempts' : 'Polling stuck, attempts',
+              value: String(attempts),
+              format: 'Block'
+            }
           ]);
         }
-        return;
+        if (!skip) {
+          database.setMetadataEntry({ key: FailingKey, value: `${message.id}:${attempts}` });
+          return;
+        }
+        await modmail.polyplus
+          .send(String(message.group_id), 'Could not reach the support team. Please send this again later.')
+          .catch(() => null);
       }
       database.setMetadataEntry({ key: CursorKey, value: String(message.id) });
     }

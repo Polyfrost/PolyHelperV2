@@ -44,13 +44,13 @@ class PolyPlusBridge {
   }
 
   /**
-   * Sends as the Minecraft account `asUuid` if the backend knows it, otherwise as the shared Support account. A repeat
-   * with the same `idempotencyKey` (a UUID) in the same group returns the original instead of sending again.
+   * Sends as the shared Support account. A repeat with the same `idempotencyKey` (a UUID) in the same group returns the
+   * original instead of sending again.
    */
-  async send(groupId: string, content: string, asUuid: string | null, idempotencyKey?: string): Promise<void> {
+  async send(groupId: string, content: string, idempotencyKey?: string): Promise<void> {
     await this.request(`/groups/${encodeURIComponent(groupId)}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ content, as_uuid: asUuid, idempotency_key: idempotencyKey })
+      body: JSON.stringify({ content, idempotency_key: idempotencyKey })
     });
   }
 }
