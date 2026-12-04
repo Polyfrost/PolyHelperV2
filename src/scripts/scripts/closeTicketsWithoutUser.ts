@@ -9,7 +9,7 @@ class CloseTicketsWithoutUserScript extends BaseScript {
     if (!this.scripts.application.discord.isClientOnline()) {
       throw new PolyHelperError("The discord bot doesn't seam to be online? Please restart the application");
     }
-    const tickets = this.scripts.application.database.getTickets({ closed: false, pinned: false, autoClose: false });
+    const tickets = this.scripts.application.database.getTickets({ closed: false, pinned: false, hasAutoClose: false });
     for (const ticket of tickets) {
       const user = await ticket.getOwnerDiscord().catch(() => null);
       if (user) continue;

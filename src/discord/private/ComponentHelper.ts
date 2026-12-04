@@ -570,6 +570,14 @@ export function getSearchContainer(
         { label: 'Descending', value: 'DESC', selected: search.sortDirection === 'DESC' }
       ])
     )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Auto Close'))
+    .addActionRowComponents(
+      createBooleanFilter(`ticketSearchFilterSelect:${searchId}:hasAutoClose`, 'Has Auto Close', search.hasAutoClose, {
+        true: 'True',
+        false: 'False',
+        unspecified: 'Unspecified'
+      })
+    )
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()

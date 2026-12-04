@@ -6,9 +6,10 @@ import { PermissionFlagsBits } from 'discord.js';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
-const Title = 'Tickets With No Staff Response';
-const MaxPages = 15;
-const MaxLinesPerPage = 40;
+const Title = 'Tickets With No Staff Response' as const;
+const MaxPages = 15 as const;
+const MaxLinesPerPage = 40 as const;
+const PanelGroupId = '4dde91c5-90a3-4b76-9bc8-d1f3dd3e1a47' as const;
 
 class ListUnansweredTicketsScript extends BaseScript {
   private readonly checkedHistory = new Set<string>();
@@ -26,6 +27,7 @@ class ListUnansweredTicketsScript extends BaseScript {
       sort: 'OpeningTimestamp',
       sortDirection: 'ASC'
     })) {
+      if (ticket.panel.group.id !== PanelGroupId) continue;
       if (database.getCloseRequestByTicketId(ticket.id)) continue;
       try {
         const parent = await ticket.panel.group.getChannel();

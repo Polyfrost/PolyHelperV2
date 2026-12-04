@@ -63,6 +63,9 @@ class TicketsCommand extends DiscordCommand {
             .setDescription('what direction should the data be sorted')
             .addChoices({ name: 'Ascending', value: 'ASC' }, { name: 'Descending', value: 'DESC' })
         )
+        .addBooleanOption((option) =>
+          option.setName('has-auto-close').setDescription('Does the ticket have an auto closeing close request')
+        )
     )
     .setResponse(InteractionResponse.Ephemeral)
     .setPermission(InteractionPermission.Support);
@@ -91,7 +94,8 @@ class TicketsCommand extends DiscordCommand {
       closedBy: interaction.options.getUser('closed-by')?.id,
       sort: (interaction.options.getString('sort') ?? undefined) as
         'None' | 'LastUpdated' | 'OpeningTimestamp' | 'LastMessageTimestamp' | undefined,
-      sortDirection: (interaction.options.getString('sort-direction') ?? undefined) as 'ASC' | 'DESC' | undefined
+      sortDirection: (interaction.options.getString('sort-direction') ?? undefined) as 'ASC' | 'DESC' | undefined,
+      hasAutoClose: interaction.options.getBoolean('has-auto-close') ?? undefined
     };
 
     const tickets = this.discord.application.database.getTickets({ ...search, limit: 25 });

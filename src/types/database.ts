@@ -88,7 +88,7 @@ export interface TicketSearchFilters extends DatabaseSearchFilters<'OpeningTimes
   hasMessageFromOwner?: boolean;
   hasMessageFromSupport?: boolean;
   closed?: boolean;
-  autoClose?: boolean;
+  hasAutoClose?: boolean;
   taggedProjectId?: Exclude<DatabaseTicket['taggedProjectId'], null>;
   closedBy?: Exclude<DatabaseTicket['closedBy'], null>;
 }

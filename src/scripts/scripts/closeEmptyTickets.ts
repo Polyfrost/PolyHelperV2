@@ -20,7 +20,7 @@ class CloseEmptyTicketsScript extends BaseScript {
     const tickets = this.scripts.application.database.getTickets({
       closed: false,
       pinned: false,
-      autoClose: false,
+      hasAutoClose: false,
       hasMessageFromOwner: false
     });
     for (const ticket of tickets) {

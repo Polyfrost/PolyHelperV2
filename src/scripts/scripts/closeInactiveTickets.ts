@@ -45,7 +45,12 @@ class CloseInactiveTicketsScript extends BaseScript {
     if (!discord.isClientOnline()) {
       throw new PolyHelperError("The discord bot doesn't seem to be online? Please restart the application");
     }
-    const tickets = database.getTickets({ closed: false, pinned: false, inactivitySilenced: false, autoClose: false });
+    const tickets = database.getTickets({
+      closed: false,
+      pinned: false,
+      inactivitySilenced: false,
+      hasAutoClose: false
+    });
     let warningsLeft = this.maxWarningsPerRun;
     for (const { id } of tickets) {
       if (signal.aborted) return;

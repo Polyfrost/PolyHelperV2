@@ -28,6 +28,7 @@ class TicketSearchFilterSelect extends DiscordStringSelectMenu {
       case 'pinned':
       case 'closed':
       case 'inactivitySilenced':
+      case 'hasAutoClose':
         if (value === 'any') search[filter] = undefined;
         else if (value === 'true') search[filter] = true;
         else if (value === 'false') search[filter] = false;
