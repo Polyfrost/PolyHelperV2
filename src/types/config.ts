@@ -143,7 +143,7 @@ export const ConfigModmailWeb = zod
     maxUploadMB: zod
       .number()
       .positive()
-      .meta({ description: 'Largest upload for one website reply. Bigger Discord attachments stay as Discord links' }),
+      .meta({ description: 'Largest attachment saved for the website. Bigger ones stay as Discord links' }),
     clientSecret: zod
       .string()
       .meta({ description: "The Discord application's OAuth2 client secret, used for staff login" })
@@ -168,6 +168,10 @@ export const ConfigModmailBase = zod.object({
     .positive()
     .meta({ description: 'Largest file the bot re-uploads. Bigger files are sent as a link to the staff website' }),
   attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
+  attachmentsMaxMB: zod
+    .number()
+    .positive()
+    .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' }),
   polyplus: ConfigModmailPolyPlus,
   web: ConfigModmailWeb
 });

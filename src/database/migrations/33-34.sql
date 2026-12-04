@@ -42,7 +42,8 @@ CREATE TABLE modmailMessages (
   content TEXT NOT NULL,
   internal INT NOT NULL DEFAULT 0,
   timestamp INT NOT NULL,
-  polyplusId INT UNIQUE
+  polyplusId INT UNIQUE,
+  relayed INT NOT NULL DEFAULT 0
 );
 CREATE INDEX modmailMessagesTicket ON modmailMessages (ticketId, timestamp);
 

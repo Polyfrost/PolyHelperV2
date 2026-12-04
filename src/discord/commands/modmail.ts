@@ -61,13 +61,13 @@ class ModmailCommand extends DiscordCommand {
     const { modmail } = this.discord.application;
     const ticket = this.getModmailTicket(interaction);
     await interaction.followUp({ content: 'Closing...' });
-    await modmail.close(ticket, modmail.staffIdentityForDiscordUser(interaction.user), this.getReason(interaction));
+    await modmail.close(ticket.id, modmail.staffIdentityForDiscordUser(interaction.user), this.getReason(interaction));
   }
 
   async executeAdd(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
     const ticket = this.getModmailTicket(interaction);
     await this.discord.application.modmail.addDiscordParticipant(
-      ticket,
+      ticket.id,
       interaction.options.getUser('user', true),
       interaction.user
     );
@@ -77,7 +77,7 @@ class ModmailCommand extends DiscordCommand {
   async executeRemove(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
     const ticket = this.getModmailTicket(interaction);
     await this.discord.application.modmail.removeParticipant(
-      ticket,
+      ticket.id,
       interaction.options.getUser('user', true),
       interaction.user
     );

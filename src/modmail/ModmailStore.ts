@@ -213,18 +213,23 @@ class ModmailStore {
     this.db.prepare('DELETE FROM modmailParticipants WHERE ticketId = ? AND identityId = ?').run(ticketId, identityId);
   }
 
-  /** Returns the already recorded message instead when one with the same `polyplusId` exists. */
+  getPolyPlusMessage(polyplusId: number): ModmailMessage | undefined {
+    return this.db
+      .prepare<[number], ModmailMessage>('SELECT * FROM modmailMessages WHERE polyplusId = ?')
+      .get(polyplusId);
+  }
+
   insertMessage(
-    data: Omit<ModmailMessage, 'id' | 'timestamp' | 'polyplusId'> & { polyplusId?: number },
+    data: Omit<ModmailMessage, 'id' | 'timestamp' | 'polyplusId' | 'relayed'> & { polyplusId?: number },
     attachments: Omit<ModmailAttachment, 'messageId'>[]
   ): ModmailMessage {
     if (data.polyplusId !== undefined) {
-      const existing = this.db
-        .prepare<[number], ModmailMessage>('SELECT * FROM modmailMessages WHERE polyplusId = ?')
-        .get(data.polyplusId);
-      if (existing && existing.ticketId !== data.ticketId) {
-        this.db.prepare('UPDATE modmailMessages SET ticketId = ? WHERE id = ?').run(data.ticketId, existing.id);
-        return { ...existing, ticketId: data.ticketId };
+      const existing = this.getPolyPlusMessage(data.polyplusId);
+      if (existing && !existing.relayed && existing.ticketId !== data.ticketId) {
+        this.db
+          .prepare('UPDATE modmailMessages SET ticketId = ?, relayed = 0 WHERE id = ?')
+          .run(data.ticketId, existing.id);
+        return { ...existing, ticketId: data.ticketId, relayed: 0 };
       }
       if (existing) return existing;
     }
@@ -232,7 +237,8 @@ class ModmailStore {
       ...data,
       id: crypto.randomUUID(),
       timestamp: Date.now(),
-      polyplusId: data.polyplusId ?? null
+      polyplusId: data.polyplusId ?? null,
+      relayed: 0
     };
     this.db.transaction(() => {
       this.db
@@ -245,12 +251,17 @@ class ModmailStore {
       );
       for (const attachment of attachments) insert.run({ ...attachment, messageId: message.id });
       if (!message.internal) {
-        this.db
-          .prepare('UPDATE modmailTickets SET lastMessageTimestamp = ? WHERE id = ?')
+        const updated = this.db
+          .prepare('UPDATE modmailTickets SET lastMessageTimestamp = ? WHERE id = ? AND closed = 0')
           .run(message.timestamp, message.ticketId);
+        if (updated.changes === 0) throw new PolyHelperError('This ticket is closed');
       }
     })();
     return message;
+  }
+
+  markRelayed(id: string) {
+    this.db.prepare('UPDATE modmailMessages SET relayed = 1 WHERE id = ?').run(id);
   }
 
   getMessages(ticketId: string): (ModmailMessage & { authorName: string; staff: 0 | 1 })[] {
@@ -267,6 +278,16 @@ class ModmailStore {
         'SELECT a.* FROM modmailAttachments a JOIN modmailMessages m ON m.id = a.messageId WHERE m.ticketId = ?'
       )
       .all(ticketId);
+  }
+
+  getSavedAttachmentBytes(): number {
+    return (
+      this.db
+        .prepare<[], { total: number }>(
+          'SELECT COALESCE(SUM(size), 0) AS total FROM modmailAttachments WHERE remoteUrl IS NULL'
+        )
+        .get()?.total ?? 0
+    );
   }
 
   getAttachment(id: string): (ModmailAttachment & { internal: 0 | 1 }) | undefined {

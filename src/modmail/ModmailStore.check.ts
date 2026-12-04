@@ -25,6 +25,9 @@ const polyplusMessage = {
 } as const;
 const first = store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []);
 assert.equal(store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []).id, first.id);
+assert.equal(store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []).relayed, 0);
+store.markRelayed(first.id);
+assert.equal(store.insertMessage({ ...polyplusMessage, polyplusId: 7 }, []).relayed, 1);
 assert.equal(store.getMessages(ticket.id).length, 2);
 
 store.setAccountChannel('minecraft', 'uuid-a', '42');
@@ -76,6 +79,9 @@ assert.equal(store.getAccount('minecraft', 'uuid-d')?.identityId, carol.id);
 
 store.closeTicket(ticket.id, user.id, 'done');
 assert.equal(store.getOpenTicketFor(user.id), undefined);
+assert.throws(() => store.insertMessage({ ...polyplusMessage, content: 'late' }, []), /closed/);
+store.insertMessage({ ...polyplusMessage, content: '// note', internal: 1 }, []);
+assert.equal(store.getSavedAttachmentBytes(), 3);
 assert.equal(store.getTickets(true, 10).length, 2);
 
 const erin = store.ensureIdentity('minecraft', 'uuid-z', 'ErinMC');
@@ -90,9 +96,18 @@ const erinMessage = {
 const saved = store.insertMessage({ ...erinMessage, polyplusId: 9 }, []);
 store.closeTicket(deletedThread.id, null, 'Staff thread was deleted');
 const reopened = store.insertTicket('thread-6', erin.id, 'minecraft');
-assert.equal(store.insertMessage({ ...erinMessage, ticketId: reopened.id, polyplusId: 9 }, []).id, saved.id);
+const moved = store.insertMessage({ ...erinMessage, ticketId: reopened.id, polyplusId: 9 }, []);
+assert.equal(moved.id, saved.id);
+assert.equal(moved.relayed, 0);
 assert.equal(store.getMessages(reopened.id).length, 1);
 assert.equal(store.getMessages(deletedThread.id).length, 0);
+store.markRelayed(moved.id);
+store.closeTicket(reopened.id, null, 'done');
+const third = store.insertTicket('thread-7', erin.id, 'minecraft');
+const replayed = store.insertMessage({ ...erinMessage, ticketId: third.id, polyplusId: 9 }, []);
+assert.equal(replayed.ticketId, reopened.id);
+assert.equal(replayed.relayed, 1);
+assert.equal(store.getPolyPlusMessage(9)?.ticketId, reopened.id);
 
 assert.deepEqual(splitMessage('a'.repeat(5), 2), ['aa', 'aa', 'a']);
 assert.deepEqual(splitMessage('ab\ncd', 4), ['ab', 'cd']);

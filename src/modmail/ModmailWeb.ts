@@ -17,8 +17,11 @@ interface Session {
 }
 
 const SessionCookie = 'modmail_session';
+const OAuthStateCookie = 'modmail_oauth_state';
 const SessionLifetime = 7 * 24 * 60 * 60 * 1000;
 const RoleRecheckInterval = 60 * 1000;
+const MaxFormBytes = 64 * 1024;
+const OpenTicketLimit = 200;
 // Served inline; anything else (html, svg, ...) downloads so it can't run script on this origin.
 const InlineTypes = /^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime)|text\/plain)/;
 
@@ -32,9 +35,7 @@ function escapeHtml(value: string): string {
 }
 
 class ModmailWeb implements Lifecycle {
-  // ponytail: in-memory sessions and OAuth states, staff log in again after a restart. Move to sqlite if that annoys.
   private readonly sessions = new Map<string, Session>();
-  private readonly oauthStates = new Map<string, number>();
   private server?: Server;
   constructor(private readonly application: Application) {}
 
@@ -77,7 +78,7 @@ class ModmailWeb implements Lifecycle {
     const parts = url.pathname.split('/').filter(Boolean);
     if (req.method === 'GET' && parts[0] === 'files' && parts[1]) return await this.serveFile(req, res, parts[1]);
     if (req.method === 'GET' && url.pathname === '/login') return this.login(res);
-    if (req.method === 'GET' && url.pathname === '/callback') return await this.callback(res, url);
+    if (req.method === 'GET' && url.pathname === '/callback') return await this.callback(req, res, url);
 
     const session = await this.getSession(req);
     if (!session) return this.redirect(res, '/login');
@@ -87,10 +88,10 @@ class ModmailWeb implements Lifecycle {
     }
     if (req.method === 'POST') {
       const form = await this.readForm(req);
-      if (!form) return this.send(res, 413, `Upload is over ${this.config.maxUploadMB} MB`);
+      if (!form) return this.send(res, 413, 'Form is too big');
       if (form.get('csrf') !== session.csrf) return this.send(res, 403, 'Bad form token, reload the page');
       if (url.pathname === '/logout') {
-        this.sessions.delete(this.getCookie(req) ?? '');
+        this.sessions.delete(this.getCookie(req, SessionCookie) ?? '');
         return this.redirect(res, '/login');
       }
       if (parts[0] === 't' && parts[1] && parts[2] === 'reply') return await this.reply(res, session, parts[1], form);
@@ -101,9 +102,7 @@ class ModmailWeb implements Lifecycle {
 
   private login(res: ServerResponse) {
     const state = randomBytes(16).toString('hex');
-    const now = Date.now();
-    for (const [key, expires] of this.oauthStates) if (expires < now) this.oauthStates.delete(key);
-    this.oauthStates.set(state, now + 10 * 60 * 1000);
+    res.setHeader('Set-Cookie', `${OAuthStateCookie}=${state}; Path=/callback; Max-Age=600${this.cookieFlags}`);
     const params = new URLSearchParams({
       client_id: this.clientId,
       response_type: 'code',
@@ -114,12 +113,12 @@ class ModmailWeb implements Lifecycle {
     this.redirect(res, `https://discord.com/oauth2/authorize?${params}`);
   }
 
-  private async callback(res: ServerResponse, url: URL) {
+  private async callback(req: IncomingMessage, res: ServerResponse, url: URL) {
     const code = url.searchParams.get('code');
-    const state = url.searchParams.get('state') ?? '';
-    const stateExpires = this.oauthStates.get(state);
-    this.oauthStates.delete(state);
-    if (!code || !stateExpires || stateExpires < Date.now()) return this.send(res, 400, 'Login expired, try again');
+    const state = url.searchParams.get('state');
+    const expectedState = this.getCookie(req, OAuthStateCookie);
+    res.setHeader('Set-Cookie', `${OAuthStateCookie}=; Path=/callback; Max-Age=0${this.cookieFlags}`);
+    if (!code || !state || state !== expectedState) return this.send(res, 400, 'Login expired, try again');
 
     const token = await fetch('https://discord.com/api/v10/oauth2/token', {
       method: 'POST',
@@ -149,10 +148,9 @@ class ModmailWeb implements Lifecycle {
       expires: Date.now() + SessionLifetime,
       roleCheckedAt: Date.now()
     });
-    const secure = this.config.publicUrl.startsWith('https://') ? '; Secure' : '';
-    res.setHeader(
+    res.appendHeader(
       'Set-Cookie',
-      `${SessionCookie}=${sessionId}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SessionLifetime / 1000}${secure}`
+      `${SessionCookie}=${sessionId}; Path=/; Max-Age=${SessionLifetime / 1000}${this.cookieFlags}`
     );
     this.redirect(res, '/');
   }
@@ -165,12 +163,16 @@ class ModmailWeb implements Lifecycle {
         .join(', ');
       return `<li><a href="/t/${ticket.id}">${people || 'unknown'}</a> <small>${this.time(ticket.lastMessageTimestamp)}</small></li>`;
     };
-    const open = this.modmail.store.getTickets(false, 200);
+    const open = this.modmail.store.getTickets(false, OpenTicketLimit);
     const closed = this.modmail.store.getTickets(true, 50);
+    const openHeading =
+      open.length < OpenTicketLimit
+        ? `Open (${open.length})`
+        : `Open (${OpenTicketLimit} most recently active, older ones are linked from their Discord thread)`;
     this.page(
       res,
       'Modmail',
-      `<h1>Open (${open.length})</h1><ul>${open.map(row).join('')}</ul><h2>Recently closed</h2><ul>${closed.map(row).join('')}</ul>`
+      `<h1>${openHeading}</h1><ul>${open.map(row).join('')}</ul><h2>Recently closed</h2><ul>${closed.map(row).join('')}</ul>`
     );
   }
 
@@ -209,7 +211,7 @@ class ModmailWeb implements Lifecycle {
     const csrf = escapeHtml(session.csrf);
     const forms = ticket.closed
       ? `<p>Closed: ${escapeHtml(ticket.closedReason ?? '')}</p>`
-      : `<form method="post" action="/t/${ticket.id}/reply" enctype="multipart/form-data"><input type="hidden" name="csrf" value="${csrf}"><textarea name="content" rows="4" placeholder="Reply (start with // for an internal note)"></textarea><input type="file" name="files" multiple><button>Send</button></form>
+      : `<form method="post" action="/t/${ticket.id}/reply"><input type="hidden" name="csrf" value="${csrf}"><textarea name="content" rows="4" placeholder="Reply (start with // for an internal note)"></textarea><button>Send</button></form>
 <form method="post" action="/t/${ticket.id}/close"><input type="hidden" name="csrf" value="${csrf}"><input name="reason" placeholder="Close reason"><button>Close ticket</button></form>`;
     this.page(res, 'Ticket', `<p><a href="/">All tickets</a></p><h1>Ticket</h1><ul>${people}</ul>${messages}${forms}`);
   }
@@ -217,17 +219,28 @@ class ModmailWeb implements Lifecycle {
   private async reply(res: ServerResponse, session: Session, ticketId: string, form: FormData) {
     const ticket = this.modmail.store.getTicket(ticketId);
     const content = String(form.get('content') ?? '').trim();
-    const files = form.getAll('files').filter((file): file is File => file instanceof File && file.size > 0);
-    if (!ticket || ticket.closed || (!content && files.length === 0)) return this.redirect(res, `/t/${ticketId}`);
+    if (!ticket || !content) return this.redirect(res, `/t/${ticketId}`);
     const staff = await this.staffIdentity(session);
-    const attachments = await Promise.all(files.map((file) => this.modmail.saveUpload(file)));
-    if (content.startsWith(ModmailNotePrefix)) {
+    const delivered = await this.modmail.onTicket(ticket.id, async (current) => {
+      if (current.closed) return 'closed';
+      if (!content.startsWith(ModmailNotePrefix)) {
+        return await this.modmail.relayFromStaff(current, staff, 'web', content, []);
+      }
+      await this.modmail.postToThread(current, `**${staff.name}** (web, internal note)`, content, []);
       this.modmail.store.insertMessage(
         { ticketId: ticket.id, identityId: staff.id, platform: 'web', content, internal: 1 },
-        attachments
+        []
       );
-      await this.modmail.postToThread(ticket, `**${staff.name}** (web, internal note)`, content, attachments);
-    } else if (!(await this.modmail.relayFromStaff(ticket, staff, 'web', content, attachments))) {
+      return true;
+    });
+    if (delivered === 'closed') {
+      return this.page(
+        res,
+        'Ticket closed',
+        `<p>This ticket was closed before your reply was sent. Nothing was sent.</p><p><a href="/t/${ticket.id}">Back to ticket</a></p>`
+      );
+    }
+    if (!delivered) {
       return this.page(
         res,
         'Not delivered',
@@ -241,7 +254,7 @@ class ModmailWeb implements Lifecycle {
     const ticket = this.modmail.store.getTicket(ticketId);
     if (ticket && !ticket.closed) {
       await this.modmail.close(
-        ticket,
+        ticket.id,
         await this.staffIdentity(session),
         String(form.get('reason') ?? '').trim() || 'No reason provided'
       );
@@ -281,15 +294,19 @@ class ModmailWeb implements Lifecycle {
     return id;
   }
 
-  private getCookie(req: IncomingMessage): string | undefined {
+  private get cookieFlags(): string {
+    return `; HttpOnly; SameSite=Lax${this.config.publicUrl.startsWith('https://') ? '; Secure' : ''}`;
+  }
+
+  private getCookie(req: IncomingMessage, name: string): string | undefined {
     return req.headers.cookie
       ?.split(';')
       .map((part) => part.trim().split('='))
-      .find(([key]) => key === SessionCookie)?.[1];
+      .find(([key]) => key === name)?.[1];
   }
 
   private async getSession(req: IncomingMessage): Promise<Session | undefined> {
-    const id = this.getCookie(req);
+    const id = this.getCookie(req, SessionCookie);
     if (!id) return undefined;
     const session = this.sessions.get(id);
     if (!session || session.expires < Date.now() || !(await this.isStaff(session))) {
@@ -307,18 +324,13 @@ class ModmailWeb implements Lifecycle {
     return true;
   }
 
-  /*
-   * ponytail: buffers the whole body (capped at web.maxUploadMB) and lets fetch's Request parse it. Stream to disk if
-   * uploads get big enough for memory to matter.
-   */
   private async readForm(req: IncomingMessage): Promise<FormData | null> {
-    const maxBytes = this.config.maxUploadMB * 1024 * 1024;
-    if (Number(req.headers['content-length'] ?? 0) > maxBytes) return null;
+    if (Number(req.headers['content-length'] ?? 0) > MaxFormBytes) return null;
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
       size += (chunk as Buffer).length;
-      if (size > maxBytes) return null;
+      if (size > MaxFormBytes) return null;
       chunks.push(chunk as Buffer);
     }
     return await new Request('http://localhost/', {

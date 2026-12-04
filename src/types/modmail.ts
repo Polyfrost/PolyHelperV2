@@ -42,6 +42,7 @@ export interface ModmailMessage {
   timestamp: number;
   /** Source PolyPlus support message, so a retried poll doesn't record it twice. */
   polyplusId: number | null;
+  relayed: 0 | 1;
 }
 
 export interface ModmailAttachment {

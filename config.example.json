@@ -59,6 +59,7 @@
     "pingRoleId": null,
     "maxUploadMB": 10,
     "attachmentsLocation": "./data/modmail",
+    "attachmentsMaxMB": 5000,
     "polyplus": {
       "enabled": false,
       "apiUrl": "https://plus.polyfrost.org",

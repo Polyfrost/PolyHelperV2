@@ -4,7 +4,7 @@ import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { toError } from '../../utils/miscUtils.ts';
 
 const CursorKey = 'ModmailPolyPlusCursor';
-const MaxAttempts = 60;
+const LogEvery = 12;
 
 class PollPolyPlusSupportScript extends BaseScript {
   override readonly metadata = new ScriptMetadata('pollPolyPlusSupport').setSchedule(
@@ -26,15 +26,14 @@ class PollPolyPlusSupportScript extends BaseScript {
           this.failingId = message.id;
           this.attempts = 0;
         }
-        const skipped = ++this.attempts >= MaxAttempts;
-        if (this.attempts === 1 || skipped) {
+        if (this.attempts++ % LogEvery === 0) {
           this.scripts.application.logError(toError(error), [
             { name: 'Script Id', value: this.metadata.id, format: 'Block' },
             { name: 'PolyPlus message', value: String(message.id), format: 'Block' },
-            { name: 'Attempt', value: skipped ? `${this.attempts}, skipped` : String(this.attempts), format: 'Block' }
+            { name: 'Polling stuck, attempts', value: String(this.attempts), format: 'Block' }
           ]);
         }
-        if (!skipped) return;
+        return;
       }
       database.setMetadataEntry({ key: CursorKey, value: String(message.id) });
     }

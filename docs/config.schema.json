@@ -175,6 +175,11 @@
               "description": "Largest file the bot re-uploads. Bigger files are sent as a link to the staff website"
             },
             "attachmentsLocation": { "type": "string", "description": "Folder where modmail attachments are saved" },
+            "attachmentsMaxMB": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Total size of saved attachments. Past it, new Discord attachments stay as Discord links"
+            },
             "polyplus": {
               "type": "object",
               "properties": {
@@ -206,7 +211,7 @@
                 "maxUploadMB": {
                   "type": "number",
                   "exclusiveMinimum": 0,
-                  "description": "Largest upload for one website reply. Bigger Discord attachments stay as Discord links"
+                  "description": "Largest attachment saved for the website. Bigger ones stay as Discord links"
                 },
                 "clientSecret": {
                   "type": "string",
@@ -228,6 +233,7 @@
             "pingRoleId",
             "maxUploadMB",
             "attachmentsLocation",
+            "attachmentsMaxMB",
             "polyplus",
             "web",
             "enabled",
@@ -249,6 +255,11 @@
               "description": "Largest file the bot re-uploads. Bigger files are sent as a link to the staff website"
             },
             "attachmentsLocation": { "type": "string", "description": "Folder where modmail attachments are saved" },
+            "attachmentsMaxMB": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Total size of saved attachments. Past it, new Discord attachments stay as Discord links"
+            },
             "polyplus": {
               "type": "object",
               "properties": {
@@ -280,7 +291,7 @@
                 "maxUploadMB": {
                   "type": "number",
                   "exclusiveMinimum": 0,
-                  "description": "Largest upload for one website reply. Bigger Discord attachments stay as Discord links"
+                  "description": "Largest attachment saved for the website. Bigger ones stay as Discord links"
                 },
                 "clientSecret": {
                   "type": "string",
@@ -299,6 +310,7 @@
             "pingRoleId",
             "maxUploadMB",
             "attachmentsLocation",
+            "attachmentsMaxMB",
             "polyplus",
             "web",
             "enabled",
