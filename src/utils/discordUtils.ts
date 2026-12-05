@@ -184,3 +184,17 @@ export async function getFreeThreadSlots(guild: Guild): Promise<number> {
   const { threads } = await guild.channels.fetchActiveThreads();
   return maxActiveThreads - threads.size;
 }
+
+export function getDefaultAvatarIndex(id: User['id']): number {
+  try {
+    return Number(((((BigInt(id) - 1n) * 5n) % 6n) + 6n) % 6n);
+  } catch {
+    return 0;
+  }
+}
+
+export function getAvatarURL(type: string, id: User['id'], avatarHash: User['avatar'] = null): string {
+  return avatarHash
+    ? `https://cdn.discordapp.com/${type}/${id}/${avatarHash}?size=4096`
+    : `https://cdn.discordapp.com/embed/avatars/${getDefaultAvatarIndex(id)}.png?size=4096`;
+}

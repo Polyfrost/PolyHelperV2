@@ -131,24 +131,6 @@ export const ConfigSparkAnalysis = zod
   })
   .meta({ description: 'Configuration options for spark profile analysis' });
 
-export const ConfigModmailWeb = zod
-  .object({
-    enabled: zod.boolean().meta({ description: 'Should the staff website be served' }),
-    port: zod.number().int().positive().meta({ description: 'Port the staff website listens on' }),
-    publicUrl: zod
-      .string()
-      .meta({
-        description: 'Public URL of the staff website, without a trailing slash. Used for links and Discord login'
-      }),
-    maxUploadMB: zod
-      .number()
-      .positive()
-      .meta({ description: 'Largest attachment saved for the website. Bigger ones stay as Discord links' }),
-    clientSecret: zod
-      .string()
-      .meta({ description: "The Discord application's OAuth2 client secret, used for staff login" })
-  })
-  .meta({ description: 'Staff website for reading and answering modmail tickets' });
 export const ConfigModmailPolyPlus = zod
   .object({
     enabled: zod
@@ -172,8 +154,7 @@ export const ConfigModmailBase = zod.object({
     .number()
     .positive()
     .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' }),
-  polyplus: ConfigModmailPolyPlus,
-  web: ConfigModmailWeb
+  polyplus: ConfigModmailPolyPlus
 });
 export const ConfigModmail = zod
   .discriminatedUnion('enabled', [
@@ -182,9 +163,11 @@ export const ConfigModmail = zod
       guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
       channelId: zod
         .string()
+        .nullable()
         .meta({
           description:
-            'Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions'
+            'Forum channel for modmail staff threads. Created automatically if null. ' +
+            'Must be staff-only, since its threads inherit its permissions'
         })
     }),
     ConfigModmailBase.extend({
@@ -194,6 +177,25 @@ export const ConfigModmail = zod
     })
   ])
   .meta({ description: 'Configuration options for DM based support tickets' });
+
+export const ConfigWeb = zod
+  .object({
+    enabled: zod.boolean().meta({ description: 'Should the staff website be served' }),
+    port: zod.number().int().positive().meta({ description: 'Port the staff website listens on' }),
+    publicUrl: zod
+      .string()
+      .meta({
+        description: 'Public URL of the staff website, without a trailing slash. Used for links and Discord login'
+      }),
+    maxUploadMB: zod
+      .number()
+      .positive()
+      .meta({ description: 'Largest upload for one website reply. Bigger Discord attachments stay as Discord links' }),
+    clientSecret: zod
+      .string()
+      .meta({ description: "The Discord application's OAuth2 client secret, used for staff login" })
+  })
+  .meta({ description: 'Staff website for reading and answering modmail tickets' });
 
 export const Config = zod.object({
   $schema: zod.string().meta({ description: '!IMPORTANT DO NOT TOUCH\nConfig schema format path' }),
@@ -206,6 +208,7 @@ export const Config = zod.object({
   logger: ConfigLogger,
   sparkAnalysis: ConfigSparkAnalysis,
   modmail: ConfigModmail,
+  web: ConfigWeb,
   other: ConfigOther
 });
 export type Config = zod.infer<typeof Config>;

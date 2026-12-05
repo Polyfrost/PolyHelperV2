@@ -194,39 +194,11 @@
               "additionalProperties": false,
               "description": "Bridge to in-game PolyPlus support chats"
             },
-            "web": {
-              "type": "object",
-              "properties": {
-                "enabled": { "type": "boolean", "description": "Should the staff website be served" },
-                "port": {
-                  "type": "integer",
-                  "exclusiveMinimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Port the staff website listens on"
-                },
-                "publicUrl": {
-                  "type": "string",
-                  "description": "Public URL of the staff website, without a trailing slash. Used for links and Discord login"
-                },
-                "maxUploadMB": {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "description": "Largest attachment saved for the website. Bigger ones stay as Discord links"
-                },
-                "clientSecret": {
-                  "type": "string",
-                  "description": "The Discord application's OAuth2 client secret, used for staff login"
-                }
-              },
-              "required": ["enabled", "port", "publicUrl", "maxUploadMB", "clientSecret"],
-              "additionalProperties": false,
-              "description": "Staff website for reading and answering modmail tickets"
-            },
             "enabled": { "type": "boolean", "const": true },
             "guildId": { "type": "string", "description": "Server the staff channel is in" },
             "channelId": {
-              "type": "string",
-              "description": "Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions"
+              "description": "Forum channel for modmail staff threads. Created automatically if null. Must be staff-only, since its threads inherit its permissions",
+              "type": ["string", "null"]
             }
           },
           "required": [
@@ -235,7 +207,6 @@
             "attachmentsLocation",
             "attachmentsMaxMB",
             "polyplus",
-            "web",
             "enabled",
             "guildId",
             "channelId"
@@ -274,34 +245,6 @@
               "additionalProperties": false,
               "description": "Bridge to in-game PolyPlus support chats"
             },
-            "web": {
-              "type": "object",
-              "properties": {
-                "enabled": { "type": "boolean", "description": "Should the staff website be served" },
-                "port": {
-                  "type": "integer",
-                  "exclusiveMinimum": 0,
-                  "maximum": 9007199254740991,
-                  "description": "Port the staff website listens on"
-                },
-                "publicUrl": {
-                  "type": "string",
-                  "description": "Public URL of the staff website, without a trailing slash. Used for links and Discord login"
-                },
-                "maxUploadMB": {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "description": "Largest attachment saved for the website. Bigger ones stay as Discord links"
-                },
-                "clientSecret": {
-                  "type": "string",
-                  "description": "The Discord application's OAuth2 client secret, used for staff login"
-                }
-              },
-              "required": ["enabled", "port", "publicUrl", "maxUploadMB", "clientSecret"],
-              "additionalProperties": false,
-              "description": "Staff website for reading and answering modmail tickets"
-            },
             "enabled": { "type": "boolean", "const": false },
             "guildId": { "type": "null", "description": "Must be null when modmail is disabled" },
             "channelId": { "type": "null", "description": "Must be null when modmail is disabled" }
@@ -312,7 +255,6 @@
             "attachmentsLocation",
             "attachmentsMaxMB",
             "polyplus",
-            "web",
             "enabled",
             "guildId",
             "channelId"
@@ -321,6 +263,34 @@
         }
       ],
       "description": "Configuration options for DM based support tickets"
+    },
+    "web": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "description": "Should the staff website be served" },
+        "port": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Port the staff website listens on"
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "Public URL of the staff website, without a trailing slash. Used for links and Discord login"
+        },
+        "maxUploadMB": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Largest upload for one website reply. Bigger Discord attachments stay as Discord links"
+        },
+        "clientSecret": {
+          "type": "string",
+          "description": "The Discord application's OAuth2 client secret, used for staff login"
+        }
+      },
+      "required": ["enabled", "port", "publicUrl", "maxUploadMB", "clientSecret"],
+      "additionalProperties": false,
+      "description": "Staff website for reading and answering modmail tickets"
     },
     "other": {
       "type": "object",
@@ -342,6 +312,6 @@
       "description": "Configuration options for misc/other stuff or things that don't have a good location"
     }
   },
-  "required": ["$schema", "configVersion", "discord", "logger", "sparkAnalysis", "modmail", "other"],
+  "required": ["$schema", "configVersion", "discord", "logger", "sparkAnalysis", "modmail", "web", "other"],
   "additionalProperties": false
 }

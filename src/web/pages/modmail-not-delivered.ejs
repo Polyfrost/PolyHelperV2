@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/output.css" />
+    <style>
+      body {
+        font: 15px system-ui;
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+        background: #111;
+        color: #ddd;
+      }
+      a {
+        color: #7ab;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Your reply was saved but nobody received it.</p>
+    <p><a href="/modmail/tickets/<%= ticketId %>">Back to ticket</a></p>
+  </body>
+</html>

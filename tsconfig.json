@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "types": ["better-sqlite3", "eslint", "ms", "node"],
+    "types": ["better-sqlite3", "ejs", "eslint", "express", "express-session", "ms", "node"],
     "allowJs": false,
     "declaration": true,
     "esModuleInterop": true,

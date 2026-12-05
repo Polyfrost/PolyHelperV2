@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/output.css" />
+  </head>
+
+  <body class="flex min-h-screen items-center justify-center bg-black text-white">
+    <div id="user-data" class="w-80 rounded-xl bg-gray-900 p-8 text-center shadow-lg">
+      <h2 class="mb-4 text-4xl font-bold">Logged in as</h2>
+      <img id="avatar" src="" alt="Discord Avatar" class="mx-auto mb-4 h-24 w-24 rounded-full" />
+      <h2 id="username" class="mb-2 text-2xl font-bold">ERROR LOADING DATA</h2>
+      <p id="user-id" class="mb-4 text-gray-400">ERROR LOADING DATA</p>
+      <div class="flex w-full flex-row justify-between">
+        <a href="/modmail" class="inline-block rounded-lg bg-red-600 px-4 py-2 transition hover:bg-red-700">Modmail</a>
+        <a href="/api/discord/logout" class="inline-block rounded-lg bg-red-600 px-4 py-2 transition hover:bg-red-700"
+          >Logout</a
+        >
+      </div>
+    </div>
+
+    <script>
+      fetch('/api/discord/user/<%= userId %>')
+        .then((response) => {
+          if (!response.ok) throw new Error('Could not load Discord user');
+          return response.json();
+        })
+        .then(({ data }) => {
+          document.getElementById('username').textContent = data.username;
+          document.getElementById('user-id').textContent = `User ID: ${data.id}`;
+        })
+        .then(() => fetch('/api/discord/user/<%= userId %>/avatar'))
+        .then((response) => {
+          if (!response.ok) throw new Error('Could not load Discord user avatar');
+          return response.json();
+        })
+        .then(({ data }) => {
+          document.getElementById('avatar').src = data;
+        })
+        .catch((error) => {
+          console.error(error);
+          window.location.href = '/api/discord/login';
+        });
+    </script>
+  </body>
+</html>

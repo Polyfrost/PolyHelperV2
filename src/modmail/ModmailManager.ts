@@ -8,9 +8,10 @@ import {
   type AttachmentPayload,
   ChannelType,
   DiscordAPIError,
+  type ForumChannel,
   type Message,
+  PermissionFlagsBits,
   RESTJSONErrorCodes,
-  type TextChannel,
   ThreadAutoArchiveDuration,
   type User
 } from 'discord.js';
@@ -19,7 +20,7 @@ import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { getUserDisplayName, isSupportMember } from '../utils/discordUtils.ts';
 import { join } from 'node:path';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
 import { splitMessage, toDashedUuid } from '../utils/stringUtils.ts';
 import { toError } from '../utils/miscUtils.ts';
@@ -49,6 +50,7 @@ class ModmailManager {
   private readonly opening = new Map<string, Promise<ModmailTicket>>();
   private readonly queues = new Map<string, Promise<unknown>>();
   private savedBytes?: number;
+  private staffChannelCreation?: Promise<ForumChannel>;
   constructor(readonly application: Application) {
     this.store = new ModmailStore(() => application.database.connection);
     this.polyplus = new PolyPlusBridge(application);
@@ -56,6 +58,10 @@ class ModmailManager {
 
   get config() {
     return this.application.config.modmail;
+  }
+
+  get webConfig() {
+    return this.application.config.web;
   }
 
   get enabled(): boolean {
@@ -68,10 +74,36 @@ class ModmailManager {
     return discord.client;
   }
 
-  async getStaffChannel(): Promise<TextChannel> {
-    if (!this.config.channelId) throw new PolyHelperError('modmail.channelId is not set');
-    const channel = await this.client.channels.fetch(this.config.channelId);
-    if (channel?.type !== ChannelType.GuildText) throw new PolyHelperError('modmail.channelId must be a text channel');
+  async getStaffChannel(): Promise<ForumChannel> {
+    if (this.config.channelId) {
+      const channel = await this.client.channels.fetch(this.config.channelId);
+      if (channel?.type !== ChannelType.GuildForum) {
+        throw new PolyHelperError('modmail.channelId must be a forum channel');
+      }
+      return channel;
+    }
+
+    const creation = (this.staffChannelCreation ??= this.createStaffChannel());
+    try {
+      return await creation;
+    } finally {
+      if (this.staffChannelCreation === creation) this.staffChannelCreation = undefined;
+    }
+  }
+
+  private async createStaffChannel(): Promise<ForumChannel> {
+    const guildId = this.config.guildId;
+    if (!guildId) throw new PolyHelperError('modmail.guildId is not set');
+    const guild = await this.client.guilds.fetch(guildId);
+    const channel = await guild.channels.create({
+      name: 'modmail',
+      type: ChannelType.GuildForum,
+      permissionOverwrites: [{ id: guild.id, deny: [PermissionFlagsBits.ViewChannel] }],
+      reason: 'Create modmail staff forum'
+    });
+    this.config.channelId = channel.id;
+    const configPath = process.env.CONFIG_PATH ?? 'config.json';
+    await writeFile(configPath, JSON.stringify(this.application.config, null, 2), 'utf-8');
     return channel;
   }
 
@@ -112,8 +144,8 @@ class ModmailManager {
 
   fileUrl(attachment: Pick<ModmailAttachment, 'id' | 'name' | 'remoteUrl'>): string | null {
     if (attachment.remoteUrl) return attachment.remoteUrl;
-    if (!this.config.web.enabled) return null;
-    return `${this.config.web.publicUrl}/files/${attachment.id}/${encodeURIComponent(attachment.name)}`;
+    if (!this.webConfig.enabled) return null;
+    return `${this.webConfig.publicUrl}/api/modmail/files/${attachment.id}`;
   }
 
   filePath(id: string): string {
@@ -121,7 +153,7 @@ class ModmailManager {
   }
 
   ticketUrl(ticket: ModmailTicket): string | null {
-    return this.config.web.enabled ? `${this.config.web.publicUrl}/t/${ticket.id}` : null;
+    return this.webConfig.enabled ? `${this.webConfig.publicUrl}/modmail/tickets/${ticket.id}` : null;
   }
 
   private inOrder<T>(key: string, task: () => Promise<T>): Promise<T> {
@@ -280,28 +312,35 @@ class ModmailManager {
     discordUser?: User
   ): Promise<ModmailTicket> {
     const channel = await this.getStaffChannel();
-    const thread = await channel.threads.create({
-      name: `ticket-${identity.name}`.slice(0, 100),
-      autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
-      reason: `Modmail ticket for ${identity.name}`
-    });
-    const ticket = this.store.insertTicket(thread.id, identity.id, platform);
     const accounts = this.store
       .getAccounts(identity.id)
       .map((account) => `${account.platform}: \`${account.name}\` (\`${account.externalId}\`)`);
+    const thread = await channel.threads.create({
+      name: `ticket-${identity.name}`.slice(0, 100),
+      autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
+      message: {
+        content: [
+          this.config.pingRoleId ? `<@&${this.config.pingRoleId}>` : null,
+          `New ticket from **${identity.name}**${discordUser ? ` (${discordUser})` : ''}`,
+          ...accounts
+        ]
+          .filter((line) => line !== null)
+          .join('\n'),
+        allowedMentions: { roles: this.config.pingRoleId ? [this.config.pingRoleId] : [] }
+      },
+      reason: `Modmail ticket for ${identity.name}`
+    });
+    const ticket = this.store.insertTicket(thread.id, identity.id, platform);
     const webUrl = this.ticketUrl(ticket);
     await thread
       .send({
         content: [
-          this.config.pingRoleId ? `<@&${this.config.pingRoleId}>` : null,
-          `New ticket from **${identity.name}**${discordUser ? ` (${discordUser})` : ''}`,
-          ...accounts,
           webUrl ? `Web: <${webUrl}>` : null,
           `Messages here go to the user. Start a message with \`${ModmailNotePrefix}\` to keep it internal.`
         ]
           .filter((line) => line !== null)
           .join('\n'),
-        allowedMentions: { roles: this.config.pingRoleId ? [this.config.pingRoleId] : [] }
+        allowedMentions: { parse: [] }
       })
       // The ticket row already exists, so throwing here would drop the user's first message.
       .catch((error: unknown) => this.application.logError(toError(error)));
@@ -561,7 +600,7 @@ class ModmailManager {
       size: attachment.size,
       sourceUrl: attachment.url
     };
-    if (attachment.size > this.config.web.maxUploadMB * 1024 * 1024 || !this.reserveBytes(attachment.size)) {
+    if (attachment.size > this.webConfig.maxUploadMB * 1024 * 1024 || !this.reserveBytes(attachment.size)) {
       return { ...saved, remoteUrl: attachment.url };
     }
     try {
@@ -576,6 +615,29 @@ class ModmailManager {
       this.discardAttachments([{ ...saved, remoteUrl: null }]);
       this.application.logError(toError(error));
       return { ...saved, remoteUrl: attachment.url };
+    }
+  }
+
+  async saveUpload(file: File): Promise<SavedAttachment> {
+    if (file.size > this.webConfig.maxUploadMB * 1024 * 1024) {
+      throw new PolyHelperError(`Upload exceeds the ${this.webConfig.maxUploadMB} MB limit`);
+    }
+    const saved: SavedAttachment = {
+      id: crypto.randomUUID(),
+      name: file.name,
+      contentType: file.type || null,
+      size: file.size,
+      sourceUrl: null,
+      remoteUrl: null
+    };
+    if (!this.reserveBytes(saved.size)) throw new PolyHelperError('Modmail attachment storage is full');
+    try {
+      await mkdir(this.config.attachmentsLocation, { recursive: true });
+      await writeFile(this.filePath(saved.id), new Uint8Array(await file.arrayBuffer()));
+      return saved;
+    } catch (error) {
+      this.discardAttachments([saved]);
+      throw error;
     }
   }
 

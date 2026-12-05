@@ -12,6 +12,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `logger`        | `object`           | Configuration options for the logger                                                 |
 | `sparkAnalysis` | `object`           | Configuration options for spark profile analysis                                     |
 | `modmail`       | `object OR object` | Configuration options for DM based support tickets                                   |
+| `web`           | `object`           | Staff website for reading and answering modmail tickets                              |
 | `other`         | `object`           | Configuration options for misc/other stuff or things that don't have a good location |
 
 ## discord
@@ -83,6 +84,16 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `location` | `string` | Folder where downloaded mod jars are cached |
 | `maxMB`    | `number` | Size limit of the jar cache in megabytes    |
 
+## web
+
+| Key            | Type      | Description                                                                                 |
+| -------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean` | Should the staff website be served                                                          |
+| `port`         | `number`  | Port the staff website listens on                                                           |
+| `publicUrl`    | `string`  | Public URL of the staff website, without a trailing slash. Used for links and Discord login |
+| `maxUploadMB`  | `number`  | Largest upload for one website reply. Bigger Discord attachments stay as Discord links      |
+| `clientSecret` | `string`  | The Discord application's OAuth2 client secret, used for staff login                        |
+
 ## other
 
 | Key             | Type     | Description                                    |
@@ -100,7 +111,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Thu, 03 Dec 2026 00:37:59 GMT` (`1796258279245`)
+`Sun, 06 Dec 2026 17:05:02 GMT` (`1796576702388`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

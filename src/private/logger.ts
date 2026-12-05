@@ -11,6 +11,9 @@ const otherLog = { level: 'other', background: chalk.bgCyan.black, color: chalk.
 const logs: LogData[] = [
   { level: 'discord', background: chalk.bgMagenta.black, color: chalk.reset.magenta },
   { level: 'scripts', background: chalk.bgBlue.black, color: chalk.reset.blue },
+  { level: 'web', background: chalk.bgMagenta.black, color: chalk.reset.magenta },
+  { level: 'web-hit', background: chalk.bgGreen.black, color: chalk.reset.green, file: 'web', name: 'web' },
+  { level: 'web-miss', background: chalk.bgYellow.black, color: chalk.reset.yellow, file: 'web', name: 'web' },
   otherLog,
   { level: 'warn', background: chalk.bgYellow.black, color: chalk.reset.yellow },
   { level: 'error', background: chalk.bgRedBright.black, color: chalk.reset.redBright },
@@ -18,7 +21,7 @@ const logs: LogData[] = [
 ];
 
 function logSomething(message: string, log: LogData): void {
-  console.log(log.background(`[${getTimestamp()}] ${titleCase(log.level)} >${log.color(` ${message}`)}`));
+  console.log(log.background(`[${getTimestamp()}] ${titleCase(log.name ?? log.level)} >${log.color(` ${message}`)}`));
 }
 
 let useDefault = false;
@@ -54,12 +57,12 @@ logs.forEach((log) => {
     ),
     format: format.combine(
       format.printf(({ message }) => {
-        return `[${getTimestamp()}] ${titleCase(log.level)} > ${message}`;
+        return `[${getTimestamp()}] ${titleCase(log.name ?? log.level)} > ${message}`;
       })
     ),
     transports: fileLoggingEnabled
       ? [
-          new transports.File({ level: log.level, filename: `${defaultPath}/${log.level}.log` }),
+          new transports.File({ level: log.level, filename: `${defaultPath}/${log.file ?? log.level}.log` }),
           fullTransport as transports.FileTransportInstance
         ]
       : []
@@ -92,6 +95,29 @@ console.warn = (message: string): void => {
   logSomething(message, log);
   const logger = loggers[log.level];
   if (logger) logger.log(log.level, message);
+};
+
+console.web = {
+  info: (message: string): void => {
+    const log = logs.find((log) => log.level === 'web') || otherLog;
+    logSomething(message, log);
+    const logger = loggers[log.level];
+    if (logger) logger.log(log.level, message);
+  },
+  hit: (message: string): void => {
+    message = `[HIT] ${message}`;
+    const log = logs.find((log) => log.level === 'web-hit') || otherLog;
+    logSomething(message, log);
+    const logger = loggers[log.level];
+    if (logger) logger.log(log.level, message);
+  },
+  miss: (message: string): void => {
+    message = `[MISS] ${message}`;
+    const log = logs.find((log) => log.level === 'web-miss') || otherLog;
+    logSomething(message, log);
+    const logger = loggers[log.level];
+    if (logger) logger.log(log.level, message);
+  }
 };
 
 console.error = (message: Error): void => {
