@@ -616,9 +616,10 @@ export function TicketSearchResults(
     search.closedBy && `**Closed By:** <@${search.closedBy}> (${search.closedBy})`,
     search.sort && `**Sort:** \`${search.sort}\``,
     search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``,
-    search.hasAutoClose && `**Has Auto Close:** \`${search.hasAutoClose ? 'True' : 'False'}\``,
-    search.hasMessageFromOwner && `**Has Message From Owner:** \`${search.hasMessageFromOwner ? 'True' : 'False'}\``,
-    search.hasMessageFromSupport &&
+    search.hasAutoClose !== undefined && `**Has Auto Close:** \`${search.hasAutoClose ? 'True' : 'False'}\``,
+    search.hasMessageFromOwner !== undefined &&
+      `**Has Message From Owner:** \`${search.hasMessageFromOwner ? 'True' : 'False'}\``,
+    search.hasMessageFromSupport !== undefined &&
       `**Has Message From Support:** \`${search.hasMessageFromSupport ? 'True' : 'False'}\``
   ].filter((filter): filter is string => Boolean(filter));
 
