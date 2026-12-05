@@ -1,6 +1,7 @@
 import CacheHandler from './private/CacheHandler.ts';
 import DatabaseManager from './database/DatabaseManager.ts';
 import DiscordManager from './discord/DiscordManager.ts';
+import ModmailManager from './modmail/ModmailManager.ts';
 import PolyHelperError from './private/error.ts';
 import ScriptManager from './scripts/ScriptManager.ts';
 import SparkManager from './spark/SparkManager.ts';
@@ -22,12 +23,14 @@ class Application implements Lifecycle {
   private extensionsLoaded: boolean = false;
   readonly database: DatabaseManager;
   readonly discord: DiscordManager;
+  readonly modmail: ModmailManager;
   readonly scripts: ScriptManager;
   readonly spark: SparkManager;
   static readonly cache: CacheHandler = new CacheHandler();
   constructor(readonly config: Config) {
     this.database = new DatabaseManager(this);
     this.discord = new DiscordManager(this);
+    this.modmail = new ModmailManager(this);
     this.scripts = new ScriptManager(this);
     this.spark = new SparkManager(this);
   }

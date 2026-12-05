@@ -4,14 +4,15 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 # <Root>
 
-| Key             | Type     | Description                                                                          |
-| --------------- | -------- | ------------------------------------------------------------------------------------ |
-| `$schema`       | `string` | !IMPORTANT DO NOT TOUCH Config schema format path                                    |
-| `configVersion` | `number` | !IMPORTANT DO NOT TOUCH Config format version number                                 |
-| `discord`       | `object` | Configuration options for discord related stuff                                      |
-| `logger`        | `object` | Configuration options for the logger                                                 |
-| `sparkAnalysis` | `object` | Configuration options for spark profile analysis                                     |
-| `other`         | `object` | Configuration options for misc/other stuff or things that don't have a good location |
+| Key             | Type               | Description                                                                          |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `$schema`       | `string`           | !IMPORTANT DO NOT TOUCH Config schema format path                                    |
+| `configVersion` | `number`           | !IMPORTANT DO NOT TOUCH Config format version number                                 |
+| `discord`       | `object`           | Configuration options for discord related stuff                                      |
+| `logger`        | `object`           | Configuration options for the logger                                                 |
+| `sparkAnalysis` | `object`           | Configuration options for spark profile analysis                                     |
+| `modmail`       | `object OR object` | Configuration options for in-game PolyPlus support tickets                           |
+| `other`         | `object`           | Configuration options for misc/other stuff or things that don't have a good location |
 
 ## discord
 
@@ -99,7 +100,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Wed, 02 Dec 2026 08:49:23 GMT` (`1796201363049`)
+`Fri, 04 Dec 2026 16:35:29 GMT` (`1796402129067`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

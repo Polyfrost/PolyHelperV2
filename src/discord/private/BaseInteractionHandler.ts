@@ -55,7 +55,9 @@ abstract class BaseInteractionHandler<
         throw new PolyHelperError('Please run this interaction inside of a guild');
       }
       if (element.metadata.fetchGuildMember) {
-        interaction.member = await interaction.guild.members.fetch(interaction.user.id);
+        interaction.member = element.metadata.flags.includes(InteractionFlag.ModmailFlag)
+          ? await this.fetchMainGuildMember(interaction.user.id)
+          : await interaction.guild.members.fetch(interaction.user.id);
       }
 
       await this.checkPermission(interaction, element.metadata.permission);
@@ -96,6 +98,11 @@ abstract class BaseInteractionHandler<
   }
 
   abstract loadElements(): Promise<unknown>;
+
+  private async fetchMainGuildMember(userId: string) {
+    if (!this.discord.isGuildReady()) throw new PolyHelperError('The main server is not loaded yet');
+    return await this.discord.guild.members.fetch({ user: userId, force: true });
+  }
 
   async checkPermission(interaction: BaseInteraction, permission: InteractionPermission) {
     const [

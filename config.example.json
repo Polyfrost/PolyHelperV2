@@ -52,6 +52,16 @@
       "maxMB": 500
     }
   },
+  "modmail": {
+    "enabled": false,
+    "guildId": null,
+    "channelId": null,
+    "pingRoleId": null,
+    "polyplus": {
+      "apiUrl": "https://plus.polyfrost.org",
+      "bridgeToken": "SUPPORT_BRIDGE_TOKEN"
+    }
+  },
   "other": {
     "configBackups": {
       "enabled": true,

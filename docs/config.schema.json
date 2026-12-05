@@ -160,6 +160,62 @@
       "additionalProperties": false,
       "description": "Configuration options for spark profile analysis"
     },
+    "modmail": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "pingRoleId": {
+              "description": "Role pinged in the staff thread when a ticket opens. If null, nobody is pinged",
+              "type": ["string", "null"]
+            },
+            "polyplus": {
+              "type": "object",
+              "properties": {
+                "apiUrl": { "type": "string", "description": "PolyPlus backend base URL, without a trailing slash" },
+                "bridgeToken": { "type": "string", "description": "The backend's SUPPORT_BRIDGE_TOKEN" }
+              },
+              "required": ["apiUrl", "bridgeToken"],
+              "additionalProperties": false,
+              "description": "Bridge to in-game PolyPlus support chats"
+            },
+            "enabled": { "type": "boolean", "const": true },
+            "guildId": { "type": "string", "description": "Server the staff channel is in" },
+            "channelId": {
+              "type": "string",
+              "description": "Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions"
+            }
+          },
+          "required": ["pingRoleId", "polyplus", "enabled", "guildId", "channelId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pingRoleId": {
+              "description": "Role pinged in the staff thread when a ticket opens. If null, nobody is pinged",
+              "type": ["string", "null"]
+            },
+            "polyplus": {
+              "type": "object",
+              "properties": {
+                "apiUrl": { "type": "string", "description": "PolyPlus backend base URL, without a trailing slash" },
+                "bridgeToken": { "type": "string", "description": "The backend's SUPPORT_BRIDGE_TOKEN" }
+              },
+              "required": ["apiUrl", "bridgeToken"],
+              "additionalProperties": false,
+              "description": "Bridge to in-game PolyPlus support chats"
+            },
+            "enabled": { "type": "boolean", "const": false },
+            "guildId": { "type": "null", "description": "Must be null when modmail is disabled" },
+            "channelId": { "type": "null", "description": "Must be null when modmail is disabled" }
+          },
+          "required": ["pingRoleId", "polyplus", "enabled", "guildId", "channelId"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Configuration options for in-game PolyPlus support tickets"
+    },
     "other": {
       "type": "object",
       "properties": {
@@ -180,6 +236,6 @@
       "description": "Configuration options for misc/other stuff or things that don't have a good location"
     }
   },
-  "required": ["$schema", "configVersion", "discord", "logger", "sparkAnalysis", "other"],
+  "required": ["$schema", "configVersion", "discord", "logger", "sparkAnalysis", "modmail", "other"],
   "additionalProperties": false
 }

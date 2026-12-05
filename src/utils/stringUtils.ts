@@ -90,3 +90,8 @@ export function formatNumber(number: number | string, decimals: number = 2) {
 
   return `${isNegative ? '-' : ''}${shortNumber}${abbrev[abbrevIndex]}`;
 }
+
+/** Formats 32 hex digits as a dashed UUID. */
+export function toDashedUuid(hex: string): string {
+  return hex.slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
+}

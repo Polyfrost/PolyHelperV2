@@ -131,6 +131,38 @@ export const ConfigSparkAnalysis = zod
   })
   .meta({ description: 'Configuration options for spark profile analysis' });
 
+export const ConfigModmailBase = zod.object({
+  pingRoleId: zod
+    .string()
+    .nullable()
+    .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
+  polyplus: zod
+    .object({
+      apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
+      bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
+    })
+    .meta({ description: 'Bridge to in-game PolyPlus support chats' })
+});
+export const ConfigModmail = zod
+  .discriminatedUnion('enabled', [
+    ConfigModmailBase.extend({
+      enabled: zod.literal(true),
+      guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
+      channelId: zod
+        .string()
+        .meta({
+          description:
+            'Text channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions'
+        })
+    }),
+    ConfigModmailBase.extend({
+      enabled: zod.literal(false),
+      guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' }),
+      channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
+    })
+  ])
+  .meta({ description: 'Configuration options for in-game PolyPlus support tickets' });
+
 export const Config = zod.object({
   $schema: zod.string().meta({ description: '!IMPORTANT DO NOT TOUCH\nConfig schema format path' }),
   configVersion: zod
@@ -141,6 +173,7 @@ export const Config = zod.object({
   discord: ConfigDiscord,
   logger: ConfigLogger,
   sparkAnalysis: ConfigSparkAnalysis,
+  modmail: ConfigModmail,
   other: ConfigOther
 });
 export type Config = zod.infer<typeof Config>;
