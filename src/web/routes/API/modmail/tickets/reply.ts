@@ -29,14 +29,26 @@ class ModmailReplyRoute extends BaseModmailRoute {
         return response.status(400).json({ success: false, data: null, info: 'Cannot reply to this ticket' });
       }
       const staff = await this.staffIdentity(session.discordId);
-      const attachments = await Promise.all(files.map((file) => this.modmail.saveUpload(file)));
-      if (content.startsWith(ModmailNotePrefix)) {
+      const attachments = await this.modmail.saveUploads(files);
+      const result = await this.modmail.onTicket(ticket.id, async (current) => {
+        if (current.closed) return 'closed';
+        if (!content.startsWith(ModmailNotePrefix)) {
+          return (await this.modmail.relayFromStaff(current, staff, 'web', content, attachments))
+            ? 'sent'
+            : 'undelivered';
+        }
         this.modmail.store.insertMessage(
-          { ticketId: ticket.id, identityId: staff.id, platform: 'web', content, internal: 1 },
+          { ticketId: current.id, identityId: staff.id, platform: 'web', content, internal: 1 },
           attachments
         );
-        await this.modmail.postToThread(ticket, `**${staff.name}** (web, internal note)`, content, attachments);
-      } else if (!(await this.modmail.relayFromStaff(ticket, staff, 'web', content, attachments))) {
+        await this.modmail.postToThread(current, `**${staff.name}** (web, internal note)`, content, attachments);
+        return 'sent';
+      });
+      if (result === 'closed') {
+        this.modmail.discardAttachments(attachments);
+        return response.status(400).json({ success: false, data: null, info: 'Cannot reply to this ticket' });
+      }
+      if (result === 'undelivered') {
         return response
           .status(502)
           .json({ success: false, data: { ticketId: ticket.id }, info: 'Reply was saved but nobody received it' });

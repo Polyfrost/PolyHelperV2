@@ -65,6 +65,7 @@ class ModmailCommand extends DiscordCommand {
   }
 
   async executeAdd(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
+    if (!this.discord.application.modmail.enabled) throw new PolyHelperError('Modmail is disabled');
     const ticket = this.getModmailTicket(interaction);
     await this.discord.application.modmail.addDiscordParticipant(
       ticket.id,

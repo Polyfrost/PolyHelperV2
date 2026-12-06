@@ -16,7 +16,7 @@ class ConfigManager extends BasicConfigManager<Config> {
     },
     7: { 'discord.channels.support': { change: ConfigChangeType.Delete } },
     8: { 'discord.channels.support': { change: ConfigChangeType.Delete } },
-    9: { 'modmail.web': { key: 'modmail', change: ConfigChangeType.Move } }
+    9: { 'modmail.web': { key: 'web', change: ConfigChangeType.Move } }
   };
 
   protected override onConfigValidated(config: Config): Config {

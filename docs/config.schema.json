@@ -172,7 +172,7 @@
             "maxUploadMB": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "description": "Largest file the bot re-uploads. Bigger files are sent as a link to the staff website"
+              "description": "Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website"
             },
             "attachmentsLocation": { "type": "string", "description": "Folder where modmail attachments are saved" },
             "attachmentsMaxMB": {
@@ -194,11 +194,11 @@
               "additionalProperties": false,
               "description": "Bridge to in-game PolyPlus support chats"
             },
-            "enabled": { "type": "boolean", "const": true },
+            "enabled": { "type": "boolean", "const": true, "description": "Should modmail run" },
             "guildId": { "type": "string", "description": "Server the staff channel is in" },
             "channelId": {
-              "description": "Forum channel for modmail staff threads. Created automatically if null. Must be staff-only, since its threads inherit its permissions",
-              "type": ["string", "null"]
+              "type": "string",
+              "description": "Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags"
             }
           },
           "required": [
@@ -223,7 +223,7 @@
             "maxUploadMB": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "description": "Largest file the bot re-uploads. Bigger files are sent as a link to the staff website"
+              "description": "Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website"
             },
             "attachmentsLocation": { "type": "string", "description": "Folder where modmail attachments are saved" },
             "attachmentsMaxMB": {
@@ -245,7 +245,7 @@
               "additionalProperties": false,
               "description": "Bridge to in-game PolyPlus support chats"
             },
-            "enabled": { "type": "boolean", "const": false },
+            "enabled": { "type": "boolean", "const": false, "description": "Should modmail run" },
             "guildId": { "type": "null", "description": "Must be null when modmail is disabled" },
             "channelId": { "type": "null", "description": "Must be null when modmail is disabled" }
           },
@@ -276,6 +276,7 @@
         },
         "publicUrl": {
           "type": "string",
+          "pattern": "^https?:\\/\\/[^/]+$",
           "description": "Public URL of the staff website, without a trailing slash. Used for links and Discord login"
         },
         "maxUploadMB": {

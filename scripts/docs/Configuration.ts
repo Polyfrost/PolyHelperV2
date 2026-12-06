@@ -77,6 +77,9 @@ function renderSchemaSection(schema: any, path: string[], lines: string[]): void
   for (const [key, fieldSchema] of entries) {
     const { schema: unwrapped } = unwrapSchema(fieldSchema);
     if (unwrapped instanceof zod.ZodObject) renderSchemaSection(unwrapped, [...path, key], lines);
+    if (unwrapped instanceof zod.ZodUnion && unwrapped.options[0] instanceof zod.ZodObject) {
+      renderSchemaSection(unwrapped.options[0], [...path, key], lines);
+    }
   }
 }
 

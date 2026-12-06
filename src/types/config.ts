@@ -148,7 +148,10 @@ export const ConfigModmailBase = zod.object({
   maxUploadMB: zod
     .number()
     .positive()
-    .meta({ description: 'Largest file the bot re-uploads. Bigger files are sent as a link to the staff website' }),
+    .meta({
+      description:
+        'Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website'
+    }),
   attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
   attachmentsMaxMB: zod
     .number()
@@ -159,19 +162,17 @@ export const ConfigModmailBase = zod.object({
 export const ConfigModmail = zod
   .discriminatedUnion('enabled', [
     ConfigModmailBase.extend({
-      enabled: zod.literal(true),
+      enabled: zod.literal(true).meta({ description: 'Should modmail run' }),
       guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
       channelId: zod
         .string()
-        .nullable()
         .meta({
           description:
-            'Forum channel for modmail staff threads. Created automatically if null. ' +
-            'Must be staff-only, since its threads inherit its permissions'
+            'Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags'
         })
     }),
     ConfigModmailBase.extend({
-      enabled: zod.literal(false),
+      enabled: zod.literal(false).meta({ description: 'Should modmail run' }),
       guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' }),
       channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
     })
@@ -184,6 +185,7 @@ export const ConfigWeb = zod
     port: zod.number().int().positive().meta({ description: 'Port the staff website listens on' }),
     publicUrl: zod
       .string()
+      .regex(/^https?:\/\/[^/]+$/, 'Must be an origin like https://example.com, with no path or trailing slash')
       .meta({
         description: 'Public URL of the staff website, without a trailing slash. Used for links and Discord login'
       }),

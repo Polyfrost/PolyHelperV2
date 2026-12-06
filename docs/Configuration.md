@@ -84,6 +84,27 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `location` | `string` | Folder where downloaded mod jars are cached |
 | `maxMB`    | `number` | Size limit of the jar cache in megabytes    |
 
+## modmail
+
+| Key                   | Type             | Description                                                                                                                       |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pingRoleId`          | `string OR null` | Role pinged in the staff thread when a ticket opens. If null, nobody is pinged                                                    |
+| `maxUploadMB`         | `number`         | Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website                          |
+| `attachmentsLocation` | `string`         | Folder where modmail attachments are saved                                                                                        |
+| `attachmentsMaxMB`    | `number`         | Total size of saved attachments. Past it, new Discord attachments stay as Discord links                                           |
+| `polyplus`            | `object`         | Bridge to in-game PolyPlus support chats                                                                                          |
+| `enabled`             | `literal(true)`  | Should modmail run                                                                                                                |
+| `guildId`             | `string`         | Server the staff channel is in                                                                                                    |
+| `channelId`           | `string`         | Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags |
+
+### polyplus
+
+| Key           | Type      | Description                                                          |
+| ------------- | --------- | -------------------------------------------------------------------- |
+| `enabled`     | `boolean` | Should players be able to open tickets from the in-game Support chat |
+| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                  |
+| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                   |
+
 ## web
 
 | Key            | Type      | Description                                                                                 |

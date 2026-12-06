@@ -44,7 +44,7 @@
       </li>
       <% } %>
     </ul>
-    <script>
+    <script nonce="<%= nonce %>">
       document.getElementById('logout-form').addEventListener('submit', async (event) => {
         event.preventDefault();
         const response = await fetch(event.currentTarget.action, {

@@ -7,6 +7,13 @@ import type BaseRoute from './private/BaseRoute.ts';
 import type { Lifecycle, LifecycleState } from '../private/Lifecycle.ts';
 import type { Server } from 'node:http';
 
+const MiddlewareOrder = ['userAgentBlocker', 'routeLogger', 'discordAuth', 'modmail', 'notFound', 'errorLogger'];
+
+function middlewareRank(middleware: BaseMiddleware): number {
+  const index = MiddlewareOrder.indexOf(middleware.metadata.id);
+  return index === -1 ? MiddlewareOrder.length : index;
+}
+
 class WebManager implements Lifecycle {
   private state: LifecycleState = 'idle';
   private server?: Server;
@@ -40,6 +47,7 @@ class WebManager implements Lifecycle {
     }
     this.middlewares
       .filter((middleware) => middleware.metadata.shouldDeployLate === shouldDeployLate)
+      .sort((a, b) => middlewareRank(a) - middlewareRank(b))
       .forEach((middleware) => middleware.register());
     if (shouldDeployLate) console.web.info(`Successfully loaded ${this.#middlewares.size} middleware(s).`);
   }
@@ -57,7 +65,7 @@ class WebManager implements Lifecycle {
   }
 
   start(): Promise<void> {
-    if (this.state === 'running') return Promise.resolve();
+    if (!this.application.config.web.enabled || this.state === 'running') return Promise.resolve();
     if (this.state === 'starting') return this.startPromise!;
     if (this.state === 'stopping') return Promise.reject(new Error('Web server is still stopping'));
     this.state = 'starting';

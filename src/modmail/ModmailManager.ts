@@ -10,7 +10,6 @@ import {
   DiscordAPIError,
   type ForumChannel,
   type Message,
-  PermissionFlagsBits,
   RESTJSONErrorCodes,
   ThreadAutoArchiveDuration,
   type User
@@ -38,6 +37,14 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 const ModmailNotePrefix = '//';
 const DiscordMessageLimit = 2000;
+const UnsupportedMessageReply =
+  'Only text and files can be sent. Forwards, stickers and polls are not supported. Nothing was sent.';
+
+const isUnsupportedMessage = (message: Message) =>
+  (!message.content && !message.attachments.size) ||
+  message.messageSnapshots.size > 0 ||
+  message.stickers.size > 0 ||
+  Boolean(message.poll);
 
 /** The first chunk keeps `key`; later ones get a UUID derived from it, since the backend only takes UUID keys. */
 function chunkKey(key: string, index: number): string {
@@ -50,7 +57,6 @@ class ModmailManager {
   private readonly opening = new Map<string, Promise<ModmailTicket>>();
   private readonly queues = new Map<string, Promise<unknown>>();
   private savedBytes?: number;
-  private staffChannelCreation?: Promise<ForumChannel>;
   constructor(readonly application: Application) {
     this.store = new ModmailStore(() => application.database.connection);
     this.polyplus = new PolyPlusBridge(application);
@@ -65,7 +71,7 @@ class ModmailManager {
   }
 
   get enabled(): boolean {
-    return this.config.enabled && this.config.channelId !== null;
+    return this.config.enabled;
   }
 
   private get client() {
@@ -75,35 +81,11 @@ class ModmailManager {
   }
 
   async getStaffChannel(): Promise<ForumChannel> {
-    if (this.config.channelId) {
-      const channel = await this.client.channels.fetch(this.config.channelId);
-      if (channel?.type !== ChannelType.GuildForum) {
-        throw new PolyHelperError('modmail.channelId must be a forum channel');
-      }
-      return channel;
+    if (!this.config.enabled) throw new PolyHelperError('Modmail is disabled');
+    const channel = await this.client.channels.fetch(this.config.channelId);
+    if (channel?.type !== ChannelType.GuildForum) {
+      throw new PolyHelperError('modmail.channelId must be a forum channel');
     }
-
-    const creation = (this.staffChannelCreation ??= this.createStaffChannel());
-    try {
-      return await creation;
-    } finally {
-      if (this.staffChannelCreation === creation) this.staffChannelCreation = undefined;
-    }
-  }
-
-  private async createStaffChannel(): Promise<ForumChannel> {
-    const guildId = this.config.guildId;
-    if (!guildId) throw new PolyHelperError('modmail.guildId is not set');
-    const guild = await this.client.guilds.fetch(guildId);
-    const channel = await guild.channels.create({
-      name: 'modmail',
-      type: ChannelType.GuildForum,
-      permissionOverwrites: [{ id: guild.id, deny: [PermissionFlagsBits.ViewChannel] }],
-      reason: 'Create modmail staff forum'
-    });
-    this.config.channelId = channel.id;
-    const configPath = process.env.CONFIG_PATH ?? 'config.json';
-    await writeFile(configPath, JSON.stringify(this.application.config, null, 2), 'utf-8');
     return channel;
   }
 
@@ -145,7 +127,7 @@ class ModmailManager {
   fileUrl(attachment: Pick<ModmailAttachment, 'id' | 'name' | 'remoteUrl'>): string | null {
     if (attachment.remoteUrl) return attachment.remoteUrl;
     if (!this.webConfig.enabled) return null;
-    return `${this.webConfig.publicUrl}/api/modmail/files/${attachment.id}`;
+    return `${this.webConfig.publicUrl}/modmail/files/${attachment.id}`;
   }
 
   filePath(id: string): string {
@@ -202,6 +184,10 @@ class ModmailManager {
       await message.reply({ embeds: [blacklist.toUserEmbed()] });
       return;
     }
+    if (isUnsupportedMessage(message)) {
+      await message.reply(UnsupportedMessageReply).catch(() => null);
+      return;
+    }
 
     try {
       const identity = this.identityForDiscordUser(message.author);
@@ -233,11 +219,21 @@ class ModmailManager {
   async onStaffThreadMessage(message: Message) {
     if (!this.enabled || message.author.bot || message.system) return;
     const ticket = this.store.getTicketByThread(message.channelId);
-    if (ticket) await this.onTicket(ticket.id, (current) => this.handleStaffThreadMessage(message, current));
+    if (!ticket) return;
+    await this.onTicket(ticket.id, (current) => this.handleStaffThreadMessage(message, current)).catch(
+      async (error: unknown) => {
+        await message.react('❌').catch(() => null);
+        throw error;
+      }
+    );
   }
 
   private async handleStaffThreadMessage(message: Message, ticket: ModmailTicket) {
     if (!(await this.isSupport(message.author.id))) return;
+    if (isUnsupportedMessage(message)) {
+      await message.reply(UnsupportedMessageReply);
+      return;
+    }
     const staff = this.staffIdentityForDiscordUser(message.author);
     const internal = message.content.startsWith(ModmailNotePrefix);
     if (!internal && ticket.closed) {
@@ -380,7 +376,12 @@ class ModmailManager {
     attachments: SavedAttachment[],
     discordUser?: User
   ): Promise<boolean> {
-    if (origin !== 'discord') await this.postToThread(ticket, `**${staff.name}** (${origin})`, content, attachments);
+    if (origin !== 'discord') {
+      await this.postToThread(ticket, `**${staff.name}** (${origin})`, content, attachments).catch((error: unknown) => {
+        this.discardAttachments(attachments);
+        throw error;
+      });
+    }
     const message = this.saveMessage(
       { ticketId: ticket.id, identityId: staff.id, platform: origin, content, internal: 0 },
       attachments
@@ -576,9 +577,11 @@ class ModmailManager {
     const maxBytes = this.config.maxUploadMB * 1024 * 1024;
     const files: AttachmentPayload[] = [];
     const links: string[] = [];
+    let totalBytes = 0;
     for (const attachment of attachments) {
-      if (!attachment.remoteUrl && attachment.size <= maxBytes && files.length < 10) {
+      if (!attachment.remoteUrl && totalBytes + attachment.size <= maxBytes && files.length < 10) {
         files.push({ attachment: this.filePath(attachment.id), name: attachment.name });
+        totalBytes += attachment.size;
         continue;
       }
       const url = this.fileUrl(attachment) ?? attachment.sourceUrl;
@@ -641,6 +644,15 @@ class ModmailManager {
     }
   }
 
+  async saveUploads(files: File[]): Promise<SavedAttachment[]> {
+    const results = await Promise.allSettled(files.map((file) => this.saveUpload(file)));
+    const saved = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+    const failure = results.find((result) => result.status === 'rejected');
+    if (!failure) return saved;
+    this.discardAttachments(saved);
+    throw failure.reason;
+  }
+
   private saveMessage(...args: Parameters<ModmailStore['insertMessage']>) {
     try {
       return this.store.insertMessage(...args);
@@ -650,7 +662,7 @@ class ModmailManager {
     }
   }
 
-  private discardAttachments(attachments: Pick<SavedAttachment, 'id' | 'size' | 'remoteUrl'>[]) {
+  discardAttachments(attachments: Pick<SavedAttachment, 'id' | 'size' | 'remoteUrl'>[]) {
     for (const attachment of attachments) {
       if (attachment.remoteUrl) continue;
       this.savedBytes! -= attachment.size;

@@ -187,7 +187,7 @@ export async function getFreeThreadSlots(guild: Guild): Promise<number> {
 
 export function getDefaultAvatarIndex(id: User['id']): number {
   try {
-    return Number(((((BigInt(id) - 1n) * 5n) % 6n) + 6n) % 6n);
+    return Number((BigInt(id) >> 22n) % 6n);
   } catch {
     return 0;
   }

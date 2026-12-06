@@ -25,6 +25,7 @@ abstract class BaseRoute {
   }
 
   protected async getDiscordUser(userId: APIUser['id']): Promise<DiscordUserResponse | null> {
+    if (!/^\d{17,20}$/.test(userId)) return null;
     const cache = Application.cache.get<{ value: APIUser | null }>(`discord:user:${userId}`);
     if (cache) {
       if (cache.value === null) return null;
