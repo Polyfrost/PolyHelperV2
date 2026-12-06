@@ -288,7 +288,7 @@ class DatabaseManager extends BasicDatabaseManager {
     const missingData: BaseDatabaseItem = { id: crypto.randomUUID(), lastUpdated: Date.now() };
     this.db
       .prepare<DatabaseSupportTeam>(
-        'INSERT INTO supportTeams (id, lastUpdated, name, supportRole, newTicketPingRole, inactivityTicketPingRole, additionalRoles) VALUES (@id, @lastUpdated, @name, @supportRole, @newTicketPingRole, @inactivityTicketPingRole, additionalRoles)'
+        'INSERT INTO supportTeams (id, lastUpdated, name, supportRole, newTicketPingRole, inactivityTicketPingRole, additionalRoles) VALUES (@id, @lastUpdated, @name, @supportRole, @newTicketPingRole, @inactivityTicketPingRole, @additionalRoles)'
       )
       .run({ ...data, ...missingData });
     return new SupportTeam({ ...data, ...missingData }, this);

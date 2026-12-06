@@ -66,6 +66,10 @@ class TicketsCommand extends DiscordCommand {
         .addBooleanOption((option) =>
           option.setName('has-auto-close').setDescription('Does the ticket have an auto closeing close request')
         )
+        .addBooleanOption((option) => option.setName('has-message-from-owner').setDescription('hasMessageFromOwner'))
+        .addBooleanOption((option) =>
+          option.setName('has-message-from-support').setDescription('hasMessageFromSupport')
+        )
     )
     .setResponse(InteractionResponse.Ephemeral)
     .setPermission(InteractionPermission.Support);
@@ -95,7 +99,9 @@ class TicketsCommand extends DiscordCommand {
       sort: (interaction.options.getString('sort') ?? undefined) as
         'None' | 'LastUpdated' | 'OpeningTimestamp' | 'LastMessageTimestamp' | undefined,
       sortDirection: (interaction.options.getString('sort-direction') ?? undefined) as 'ASC' | 'DESC' | undefined,
-      hasAutoClose: interaction.options.getBoolean('has-auto-close') ?? undefined
+      hasAutoClose: interaction.options.getBoolean('has-auto-close') ?? undefined,
+      hasMessageFromOwner: interaction.options.getBoolean('has-message-from-owner') ?? undefined,
+      hasMessageFromSupport: interaction.options.getBoolean('has-message-from-support') ?? undefined
     };
 
     const tickets = this.discord.application.database.getTickets({ ...search, limit: 25 });

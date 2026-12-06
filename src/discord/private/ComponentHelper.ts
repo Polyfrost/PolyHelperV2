@@ -528,15 +528,6 @@ export function getSearchContainer(
         unspecified: 'Unspecified'
       })
     )
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Inactivity State'))
-    .addActionRowComponents(
-      createBooleanFilter(
-        `ticketSearchFilterSelect:${searchId}:inactivitySilenced`,
-        'Inactivity State',
-        search.inactivitySilenced,
-        { true: 'Silenced', false: 'Unsilenced', unspecified: 'Unspecified' }
-      )
-    )
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Closed By'))
     .addActionRowComponents(
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
@@ -578,6 +569,24 @@ export function getSearchContainer(
         unspecified: 'Unspecified'
       })
     )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Message From Owner'))
+    .addActionRowComponents(
+      createBooleanFilter(
+        `ticketSearchFilterSelect:${searchId}:hasMessageFromOwner`,
+        'Has Message From Owner',
+        search.hasMessageFromOwner,
+        { true: 'True', false: 'False', unspecified: 'Unspecified' }
+      )
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Message From Support'))
+    .addActionRowComponents(
+      createBooleanFilter(
+        `ticketSearchFilterSelect:${searchId}:hasMessageFromSupport`,
+        'Has Message From Support',
+        search.hasMessageFromSupport,
+        { true: 'True', false: 'False', unspecified: 'Unspecified' }
+      )
+    )
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
@@ -606,7 +615,11 @@ export function TicketSearchResults(
     search.owner && `**Owner:** <@${search.owner}> (${search.owner})`,
     search.closedBy && `**Closed By:** <@${search.closedBy}> (${search.closedBy})`,
     search.sort && `**Sort:** \`${search.sort}\``,
-    search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``
+    search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``,
+    search.hasAutoClose && `**Has Auto Close:** \`${search.hasAutoClose ? 'True' : 'False'}\``,
+    search.hasMessageFromOwner && `**Has Message From Owner:** \`${search.hasMessageFromOwner ? 'True' : 'False'}\``,
+    search.hasMessageFromSupport &&
+      `**Has Message From Support:** \`${search.hasMessageFromSupport ? 'True' : 'False'}\``
   ].filter((filter): filter is string => Boolean(filter));
 
   return [
