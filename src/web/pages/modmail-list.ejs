@@ -5,45 +5,54 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title><%= title %></title>
     <link rel="stylesheet" href="/output.css" />
-    <style>
-      body {
-        font: 15px system-ui;
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 16px;
-        background: #111;
-        color: #ddd;
-      }
-      a {
-        color: #7ab;
-      }
-    </style>
+    <link rel="stylesheet" href="/modmail.css" />
   </head>
-  <body>
-    <form id="logout-form" method="post" action="/api/discord/logout">
-      <input type="hidden" name="csrf" value="<%= csrf %>" />
-      <button>Sign out</button>
-    </form>
-
-    <h1>Open (<%= open.length %>)</h1>
-    <ul>
-      <% for (const ticket of open) { %>
-      <li>
-        <a href="/modmail/tickets/<%= ticket.id %>"><%= ticket.people %></a>
-        <small><%= ticket.lastMessage %></small>
-      </li>
+  <body class="modmail polyfrost-theme">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/modmail" aria-current="page">Polyfrost <span>Support</span></a>
+        <nav class="nav-links" aria-label="Support">
+          <a href="/modmail" aria-current="page">Tickets</a>
+          <a href="https://polyfrost.org/projects/oneclient">OneClient</a>
+          <form id="logout-form" method="post" action="/api/discord/logout">
+            <input type="hidden" name="csrf" value="<%= csrf %>" />
+            <button class="button" type="submit">Sign out</button>
+          </form>
+        </nav>
+      </div>
+    </header>
+    <main class="shell">
+      <header class="hero">
+        <h1>Modmail</h1>
+      </header>
+      <% for (const group of [
+        { id: 'open', label: 'Open tickets', empty: 'No open tickets.', tickets: open },
+        { id: 'closed', label: 'Recently closed', empty: 'No recently closed tickets.', tickets: closed }
+      ]) { %>
+      <section class="panel queue" aria-labelledby="<%= group.id %>-title">
+        <header class="panel-heading">
+          <h2 id="<%= group.id %>-title"><%= group.label %></h2>
+          <span class="count"><%= group.tickets.length %></span>
+        </header>
+        <% if (group.tickets.length) { %>
+        <ul role="list">
+          <% for (const ticket of group.tickets) { %>
+          <li>
+            <a class="ticket-row" href="/modmail/tickets/<%= ticket.id %>">
+              <strong><%= ticket.people %></strong>
+              <span class="ticket-time"><%= ticket.lastMessage %></span>
+              <span class="row-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+          <% } %>
+        </ul>
+        <% } else { %>
+        <p class="empty"><%= group.empty %></p>
+        <% } %>
+      </section>
       <% } %>
-    </ul>
-
-    <h2>Recently closed</h2>
-    <ul>
-      <% for (const ticket of closed) { %>
-      <li>
-        <a href="/modmail/tickets/<%= ticket.id %>"><%= ticket.people %></a>
-        <small><%= ticket.lastMessage %></small>
-      </li>
-      <% } %>
-    </ul>
+    </main>
+    <%- include('partials/modmail-footer') %>
     <script nonce="<%= nonce %>">
       document.getElementById('logout-form').addEventListener('submit', async (event) => {
         event.preventDefault();

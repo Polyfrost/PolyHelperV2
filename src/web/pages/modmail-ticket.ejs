@@ -5,99 +5,140 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title><%= title %></title>
     <link rel="stylesheet" href="/output.css" />
-    <style>
-      body {
-        font: 15px system-ui;
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 16px;
-        background: #111;
-        color: #ddd;
-      }
-      a {
-        color: #7ab;
-      }
-      .msg {
-        border-left: 3px solid #555;
-        padding: 4px 10px;
-        margin: 10px 0;
-      }
-      .msg.staff {
-        border-color: #266fdd;
-      }
-      .msg.note {
-        opacity: 0.7;
-        border-style: dashed;
-      }
-      .msg p {
-        white-space: pre-wrap;
-        margin: 4px 0;
-      }
-      img {
-        max-width: 320px;
-        max-height: 240px;
-      }
-      textarea,
-      input {
-        width: 100%;
-        box-sizing: border-box;
-        margin: 6px 0;
-        background: #222;
-        color: #ddd;
-        border: 1px solid #444;
-        padding: 6px;
-      }
-    </style>
+    <link rel="stylesheet" href="/modmail.css" />
   </head>
-  <body>
-    <p><a href="/modmail">All tickets</a></p>
-    <h1>Ticket</h1>
+  <body class="modmail oneclient-theme">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/modmail">Polyfrost <span>Support</span></a>
+        <nav class="nav-links" aria-label="Support">
+          <a href="/modmail">All tickets</a>
+        </nav>
+        <a class="button primary" href="https://polyfrost.org/projects/oneclient">OneClient <span class="external-arrow" aria-hidden="true"></span></a>
+      </div>
+    </header>
 
-    <ul>
-      <% for (const person of people) { %>
-      <li>
-        <%= person.name %><%= person.staff ? ' (staff)' : '' %>, gets messages on <%= person.platform %>. <% if
-        (person.accounts.length) { %> <% for (const account of person.accounts) { %> <%= account.platform %>: <%=
-        account.name %> (<%= account.externalId %>) <% } %> <% } %>
-      </li>
-      <% } %>
-    </ul>
+    <main class="shell">
+      <header class="hero">
+        <h1><%= people.find(person => !person.staff)?.name || 'Ticket conversation' %></h1>
+        <p class="ticket-meta">
+          <span class="status <%= closed ? 'status-closed' : 'status-open' %>"><%= closed ? 'Closed ticket' : 'Open ticket' %></span>
+          <span class="reference"><%= ticketId %></span>
+        </p>
+      </header>
 
-    <% for (const message of messages) { %>
-    <div class="msg <%= message.staff ? 'staff' : 'user' %><%= message.internal ? ' note' : '' %>">
-      <b><%= message.authorName %></b>
-      <small>
-        <%= message.platform %> · <%= message.timestamp %><%= message.internal ? ' · internal note' : '' %>
-      </small>
-      <p><%= message.content %></p>
-      <% for (const file of message.files) { %>
-      <a href="<%= file.href %>">
-        <% if (file.image) { %>
-        <img src="<%= file.href %>" alt="<%= file.name %>" />
-        <% } else { %> <%= file.name %> <% } %>
-      </a>
-      <% } %>
-    </div>
-    <% } %> <% if (closed) { %>
-    <p>Closed: <%= closedReason || '' %></p>
-    <% } else { %>
-    <form
-      id="reply-form"
-      method="post"
-      action="/api/modmail/tickets/<%= ticketId %>/reply"
-      enctype="multipart/form-data">
-      <input type="hidden" name="csrf" value="<%= csrf %>" />
-      <textarea name="content" rows="4" placeholder="Reply (start with // for an internal note)"></textarea>
-      <input type="file" name="files" multiple />
-      <button>Send</button>
-    </form>
+      <div class="ticket-layout">
+        <section class="panel conversation" aria-labelledby="conversation-title">
+          <header class="panel-heading conversation-heading">
+            <h2 id="conversation-title">Conversation</h2>
+            <span class="thread-count"><%= messages.length %> <%= messages.length === 1 ? 'message' : 'messages' %></span>
+          </header>
+          <div class="thread">
+            <% if (!messages.length) { %>
+            <p class="empty">No messages yet.</p>
+            <% } %>
+            <% for (const message of messages) { %>
+            <article class="message <%= message.internal ? 'message-note' : message.staff ? 'message-staff' : '' %>">
+              <span class="message-avatar" aria-hidden="true"><%= Array.from(message.authorName.trim())[0]?.toUpperCase() || '?' %></span>
+              <div class="message-body">
+                <header class="message-heading">
+                  <strong><%= message.authorName %></strong>
+                  <% if (message.internal || message.staff) { %>
+                  <span class="message-label"><%= message.internal ? 'Internal note' : 'Staff' %></span>
+                  <% } %>
+                  <span class="message-meta"><%= message.platform %> · <%= message.timestamp %></span>
+                </header>
+                <% if (message.content) { %>
+                <p class="message-content"><%= message.content %></p>
+                <% } %>
+                <% if (message.files.length) { %>
+                <ul class="attachments" role="list">
+                  <% for (const file of message.files) { %>
+                  <li>
+                    <a class="attachment" href="<%= file.href %>">
+                      <% if (file.image) { %>
+                      <img src="<%= file.href %>" alt="<%= file.name %>" loading="lazy" decoding="async" />
+                      <% } else { %>
+                      <%= file.name %>
+                      <% } %>
+                    </a>
+                  </li>
+                  <% } %>
+                </ul>
+                <% } %>
+              </div>
+            </article>
+            <% } %>
+          </div>
 
-    <form id="close-form" method="post" action="/api/modmail/tickets/<%= ticketId %>/close">
-      <input type="hidden" name="csrf" value="<%= csrf %>" />
-      <input name="reason" placeholder="Close reason" />
-      <button>Close ticket</button>
-    </form>
-    <% } %>
+          <% if (closed) { %>
+          <div class="composer">
+            <p><strong>Ticket closed</strong><% if (closedReason) { %> · <%= closedReason %><% } %></p>
+          </div>
+          <% } else { %>
+          <form
+            class="composer"
+            id="reply-form"
+            method="post"
+            action="/api/modmail/tickets/<%= ticketId %>/reply"
+            enctype="multipart/form-data">
+            <input type="hidden" name="csrf" value="<%= csrf %>" />
+            <label for="reply-content">Reply</label>
+            <textarea
+              id="reply-content"
+              name="content"
+              rows="3"
+              aria-describedby="reply-help"
+              placeholder="Write a reply…"></textarea>
+            <div class="composer-actions">
+              <input type="file" name="files" aria-label="Attach files" multiple />
+              <button class="button primary" type="submit">Send reply <span aria-hidden="true">→</span></button>
+            </div>
+            <p id="reply-help" class="hint">Start with <code>//</code> to write an internal note.</p>
+          </form>
+          <% } %>
+        </section>
+
+        <aside class="ticket-sidebar" aria-label="Ticket details">
+          <section class="panel" aria-labelledby="participants-title">
+            <header class="panel-heading"><h2 id="participants-title">Participants</h2></header>
+            <% if (!people.length) { %>
+            <p class="empty">No participants.</p>
+            <% } else { %>
+            <ul class="people" role="list">
+              <% for (const person of people) { %>
+              <li class="person">
+                <strong><%= person.name %></strong>
+                <% if (person.staff) { %><span class="message-label">Staff</span><% } %>
+                <p class="hint">Receives messages on <%= person.platform %></p>
+                <% if (person.accounts.length) { %>
+                <ul class="accounts" role="list">
+                  <% for (const account of person.accounts) { %>
+                  <li><%= account.platform %> · <%= account.name %> (<%= account.externalId %>)</li>
+                  <% } %>
+                </ul>
+                <% } %>
+              </li>
+              <% } %>
+            </ul>
+            <% } %>
+          </section>
+
+          <% if (!closed) { %>
+          <details class="panel close-panel">
+            <summary>Close ticket</summary>
+            <form id="close-form" method="post" action="/api/modmail/tickets/<%= ticketId %>/close">
+              <input type="hidden" name="csrf" value="<%= csrf %>" />
+              <label for="close-reason">Close reason</label>
+              <input id="close-reason" name="reason" />
+              <button class="button danger" type="submit">Close ticket</button>
+            </form>
+          </details>
+          <% } %>
+        </aside>
+      </div>
+    </main>
+    <%- include('partials/modmail-footer') %>
     <script nonce="<%= nonce %>">
       document.addEventListener('DOMContentLoaded', () => {
         async function submitJsonForm(form, successMessage, successUrl) {

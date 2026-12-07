@@ -5,22 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title><%= title %></title>
     <link rel="stylesheet" href="/output.css" />
-    <style>
-      body {
-        font: 15px system-ui;
-        max-width: 900px;
-        margin: 0 auto;
-        padding: 16px;
-        background: #111;
-        color: #ddd;
-      }
-      a {
-        color: #7ab;
-      }
-    </style>
+    <link rel="stylesheet" href="/modmail.css" />
   </head>
-  <body>
-    <p>Your reply was saved but nobody received it.</p>
-    <p><a href="/modmail/tickets/<%= ticketId %>">Back to ticket</a></p>
+  <body class="modmail oneclient-theme">
+    <header class="topbar">
+      <div class="topbar-inner"><a class="brand" href="/modmail">Polyfrost <span>Support</span></a></div>
+    </header>
+    <main class="shell">
+      <section class="hero notice">
+        <h1>Reply wasn’t delivered</h1>
+        <p>Your reply was saved but nobody received it.</p>
+        <a class="button primary" href="/modmail/tickets/<%= ticketId %>">← Back to ticket</a>
+      </section>
+    </main>
+    <%- include('partials/modmail-footer') %>
   </body>
 </html>

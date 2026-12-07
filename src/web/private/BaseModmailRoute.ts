@@ -52,7 +52,7 @@ abstract class BaseModmailRoute extends BaseRoute {
     response
       .status(200)
       .set({
-        'Content-Security-Policy': `default-src 'self'; script-src 'self' 'nonce-${nonce}'; img-src 'self' https://cdn.discordapp.com https://media.discordapp.net; style-src 'unsafe-inline'; frame-ancestors 'none'`,
+        'Content-Security-Policy': `default-src 'self'; script-src 'self' 'nonce-${nonce}'; img-src 'self' https://cdn.discordapp.com https://media.discordapp.net; style-src 'self'; frame-ancestors 'none'`,
         'X-Content-Type-Options': 'nosniff'
       })
       .render(view, { title, ...locals, nonce });
