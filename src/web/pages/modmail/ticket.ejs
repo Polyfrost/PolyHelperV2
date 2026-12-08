@@ -155,6 +155,12 @@
         const replyForm = document.getElementById('reply-form');
         const closeForm = document.getElementById('close-form');
 
+        replyForm?.querySelector('textarea[name="content"]')?.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+          event.preventDefault();
+          replyForm.requestSubmit();
+        });
+
         replyForm?.addEventListener('submit', (event) => {
           event.preventDefault();
           void submitJsonForm(event.currentTarget, 'Reply failed', '/modmail/tickets/<%= ticketId %>');
