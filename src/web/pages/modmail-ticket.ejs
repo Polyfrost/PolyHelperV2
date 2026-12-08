@@ -14,7 +14,9 @@
         <nav class="nav-links" aria-label="Support">
           <a href="/modmail">All tickets</a>
         </nav>
-        <a class="button primary" href="https://polyfrost.org/projects/oneclient">OneClient <span class="external-arrow" aria-hidden="true"></span></a>
+        <a class="button primary" href="https://polyfrost.org/projects/oneclient"
+          >OneClient <span class="external-arrow" aria-hidden="true"></span
+        ></a>
       </div>
     </header>
 
@@ -22,7 +24,9 @@
       <header class="hero">
         <h1><%= people.find(person => !person.staff)?.name || 'Ticket conversation' %></h1>
         <p class="ticket-meta">
-          <span class="status <%= closed ? 'status-closed' : 'status-open' %>"><%= closed ? 'Closed ticket' : 'Open ticket' %></span>
+          <span class="status <%= closed ? 'status-closed' : 'status-open' %>"
+            ><%= closed ? 'Closed ticket' : 'Open ticket' %></span
+          >
           <span class="reference"><%= ticketId %></span>
         </p>
       </header>
@@ -31,15 +35,18 @@
         <section class="panel conversation" aria-labelledby="conversation-title">
           <header class="panel-heading conversation-heading">
             <h2 id="conversation-title">Conversation</h2>
-            <span class="thread-count"><%= messages.length %> <%= messages.length === 1 ? 'message' : 'messages' %></span>
+            <span class="thread-count"
+              ><%= messages.length %> <%= messages.length === 1 ? 'message' : 'messages' %></span
+            >
           </header>
           <div class="thread">
             <% if (!messages.length) { %>
             <p class="empty">No messages yet.</p>
-            <% } %>
-            <% for (const message of messages) { %>
+            <% } %> <% for (const message of messages) { %>
             <article class="message <%= message.internal ? 'message-note' : message.staff ? 'message-staff' : '' %>">
-              <span class="message-avatar" aria-hidden="true"><%= Array.from(message.authorName.trim())[0]?.toUpperCase() || '?' %></span>
+              <span class="message-avatar" aria-hidden="true"
+                ><%= Array.from(message.authorName.trim())[0]?.toUpperCase() || '?' %></span
+              >
               <div class="message-body">
                 <header class="message-heading">
                   <strong><%= message.authorName %></strong>
@@ -50,17 +57,14 @@
                 </header>
                 <% if (message.content) { %>
                 <p class="message-content"><%= message.content %></p>
-                <% } %>
-                <% if (message.files.length) { %>
+                <% } %> <% if (message.files.length) { %>
                 <ul class="attachments" role="list">
                   <% for (const file of message.files) { %>
                   <li>
                     <a class="attachment" href="<%= file.href %>">
                       <% if (file.image) { %>
                       <img src="<%= file.href %>" alt="<%= file.name %>" loading="lazy" decoding="async" />
-                      <% } else { %>
-                      <%= file.name %>
-                      <% } %>
+                      <% } else { %> <%= file.name %> <% } %>
                     </a>
                   </li>
                   <% } %>

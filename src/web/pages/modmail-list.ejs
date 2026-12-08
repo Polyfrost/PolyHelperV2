@@ -25,10 +25,8 @@
       <header class="hero">
         <h1>Modmail</h1>
       </header>
-      <% for (const group of [
-        { id: 'open', label: 'Open tickets', empty: 'No open tickets.', tickets: open },
-        { id: 'closed', label: 'Recently closed', empty: 'No recently closed tickets.', tickets: closed }
-      ]) { %>
+      <% for (const group of [ { id: 'open', label: 'Open tickets', empty: 'No open tickets.', tickets: open }, { id:
+      'closed', label: 'Recently closed', empty: 'No recently closed tickets.', tickets: closed } ]) { %>
       <section class="panel queue" aria-labelledby="<%= group.id %>-title">
         <header class="panel-heading">
           <h2 id="<%= group.id %>-title"><%= group.label %></h2>
