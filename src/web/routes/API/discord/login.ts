@@ -10,7 +10,8 @@ class DiscordLoginRoute extends BaseRoute {
     if (!auth) throw new Error('Discord auth middleware is unavailable');
 
     this.web.router.get('/api/discord/login', (request, response) => {
-      if (auth.getSession(request)) return response.redirect('/');
+      const returnTo = auth.sanitizeReturnTo(typeof request.query.returnTo === 'string' ? request.query.returnTo : '/');
+      if (auth.getSession(request)) return response.redirect(returnTo);
 
       const clientId = Buffer.from(this.web.application.config.discord.token.split('.')[0] ?? '', 'base64').toString(
         'ascii'
@@ -23,7 +24,7 @@ class DiscordLoginRoute extends BaseRoute {
         ['redirect_uri', redirectUri],
         ['response_type', 'code'],
         ['scope', 'identify'],
-        ['state', auth.createOAuthState(request)]
+        ['state', auth.createOAuthState(request, returnTo)]
       ]).toString();
       response.redirect(authorizeUrl.toString());
     });

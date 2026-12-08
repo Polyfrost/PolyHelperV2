@@ -24,7 +24,7 @@ class Modmail extends BaseMiddleware {
   async authorizeStaff(request: Request, response: Response): Promise<boolean> {
     const discordId = request.session.discordUserId;
     if (!discordId) {
-      response.redirect('/api/discord/login');
+      response.redirect(`/api/discord/login?returnTo=${encodeURIComponent(request.originalUrl)}`);
       return false;
     }
 

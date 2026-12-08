@@ -28,24 +28,39 @@ class DiscordAuth extends BaseMiddleware {
       if (path === '/api/discord/login' || path === '/api/discord/callback' || path.startsWith('/api/modmail/')) {
         return next();
       }
-      if (!this.getSession(request)) return response.redirect('/api/discord/login');
+      if (!this.getSession(request)) {
+        return response.redirect(`/api/discord/login?returnTo=${encodeURIComponent(request.originalUrl)}`);
+      }
       next();
     });
   }
 
-  createOAuthState(request: Request): string {
+  createOAuthState(request: Request, returnTo: string): string {
     const state = randomBytes(32).toString('base64url');
     request.session.discordOAuthState = state;
     request.session.discordOAuthStateExpiresAt = Date.now() + OAUTH_STATE_DURATION;
+    request.session.discordOAuthReturnTo = this.sanitizeReturnTo(returnTo);
     return state;
   }
 
-  consumeOAuthState(request: Request, state: string): boolean {
+  consumeOAuthState(request: Request, state: string): string | undefined {
     const isValid =
       request.session.discordOAuthState === state && (request.session.discordOAuthStateExpiresAt ?? 0) > Date.now();
+    const returnTo = isValid ? (request.session.discordOAuthReturnTo ?? '/') : undefined;
     delete request.session.discordOAuthState;
     delete request.session.discordOAuthStateExpiresAt;
-    return isValid;
+    delete request.session.discordOAuthReturnTo;
+    return returnTo;
+  }
+
+  sanitizeReturnTo(returnTo: string): string {
+    if (!returnTo.startsWith('/') || returnTo.startsWith('//') || returnTo.includes('\\')) return '/';
+    try {
+      const url = new URL(returnTo, 'https://local.invalid');
+      return url.origin === 'https://local.invalid' ? `${url.pathname}${url.search}${url.hash}` : '/';
+    } catch {
+      return '/';
+    }
   }
 
   createSession(request: Request, userId: string): Promise<void> {

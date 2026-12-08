@@ -424,6 +424,7 @@ class ModmailManager {
       await thread.send({ content: `Closed by **${closer.name}**: ${reason}`, allowedMentions: { parse: [] } });
       await thread.setName(`[Closed] ${thread.name}`.slice(0, 100)).catch(() => null);
       await thread.setArchived(true, `Modmail ticket closed by ${closer.name}`);
+      await thread.setLocked(true, `Modmail ticket closed by ${closer.name}`);
     });
   }
 
@@ -571,6 +572,7 @@ class ModmailManager {
 
   private async unarchive(thread: AnyThreadChannel) {
     if (thread.archived) await thread.setArchived(false, 'New modmail activity');
+    if (thread.locked) await thread.setLocked(false, 'New modmail activity');
   }
 
   private splitAttachments(attachments: SavedAttachment[]): { files: AttachmentPayload[]; links: string[] } {

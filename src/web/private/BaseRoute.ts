@@ -18,7 +18,7 @@ abstract class BaseRoute {
     if (!auth) throw new Error('Discord auth middleware is unavailable');
     const user = auth.getSession(request);
     if (!user) {
-      response.redirect('/api/discord/login');
+      response.redirect(`/api/discord/login?returnTo=${encodeURIComponent(request.originalUrl)}`);
       throw new DiscordAuthenticationRequiredError();
     }
     return user;

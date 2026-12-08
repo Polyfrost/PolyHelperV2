@@ -14,7 +14,8 @@ class DiscordCallbackRoute extends BaseRoute {
     this.web.router.get('/api/discord/callback', async (request, response) => {
       const code = request.query.code;
       const state = request.query.state;
-      if (typeof code !== 'string' || typeof state !== 'string' || !auth.consumeOAuthState(request, state)) {
+      const returnTo = typeof state === 'string' ? auth.consumeOAuthState(request, state) : undefined;
+      if (typeof code !== 'string' || !returnTo) {
         return response.status(400).send('Invalid Discord OAuth callback');
       }
 
@@ -40,7 +41,7 @@ class DiscordCallbackRoute extends BaseRoute {
         headers: { Authorization: `Bearer ${tokenResponse.data.access_token}` }
       });
       await auth.createSession(request, userResponse.data.id);
-      return response.redirect('/');
+      return response.redirect(returnTo);
     });
   }
 }
