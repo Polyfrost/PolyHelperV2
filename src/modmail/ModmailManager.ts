@@ -423,8 +423,8 @@ class ModmailManager {
       await this.unarchive(thread);
       await thread.send({ content: `Closed by **${closer.name}**: ${reason}`, allowedMentions: { parse: [] } });
       await thread.setName(`[Closed] ${thread.name}`.slice(0, 100)).catch(() => null);
-      await thread.setArchived(true, `Modmail ticket closed by ${closer.name}`);
       await thread.setLocked(true, `Modmail ticket closed by ${closer.name}`);
+      await thread.setArchived(true, `Modmail ticket closed by ${closer.name}`);
     });
   }
 
