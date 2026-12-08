@@ -10,7 +10,7 @@ class RouteLogger extends BaseMiddleware {
       const startedAt = performance.now();
       response.on('finish', () => {
         const duration = performance.now() - startedAt;
-        const message = `[${request.method}] ${request.path} ${response.statusCode} ${duration.toFixed(2)}ms (${prettyMilliseconds(duration)})`;
+        const message = `[${request.method}] [${request.statusCode}] ${request.path} ${duration.toFixed(2)}ms (${prettyMilliseconds(duration)})`;
         if (response.locals.cached === true) console.web.hit(message);
         else if (response.locals.cached === false) console.web.miss(message);
         else console.web.info(message);
