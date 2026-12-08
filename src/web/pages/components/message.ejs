@@ -1,0 +1,26 @@
+<div
+  class="<%= message.staff ? 'border-brand' : 'border-component-border' %> <%= message.internal ? 'border-dashed' : '' %> flex min-h-[58px] items-center border px-3 py-2.5">
+  <%- include('./avatar', { name: message.authorName, discordUserId: message.discordUserId, className: `${message.staff
+  ? 'border-brand' : ''} mr-3 h-8 w-8 rounded-full` }) %>
+  <div class="min-w-0 flex-1">
+    <div class="flex items-baseline justify-between gap-3">
+      <span class="truncate text-xs font-medium"><%= message.authorName %></span>
+      <small class="text-fg-secondary shrink-0 text-sm"> <%= message.platform %> · <%= message.timestamp %> </small>
+    </div>
+    <% if (message.internal) { %>
+    <p class="text-fg-secondary mt-1 text-xs"><%= message.content %></p>
+    <% } else { %>
+    <p class="mt-1 text-xs whitespace-pre-wrap"><%= message.content %></p>
+    <% } %> <% if (message.files.length) { %>
+    <div class="mt-2 flex flex-wrap gap-2">
+      <% for (const file of message.files) { %>
+      <a class="text-link hover:text-link-hover text-xs" href="<%= file.href %>">
+        <% if (file.image) { %>
+        <img class="max-h-60 max-w-full rounded-md" src="<%= file.href %>" alt="<%= file.name %>" />
+        <% } else { %><%= file.name %><% } %>
+      </a>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</div>
