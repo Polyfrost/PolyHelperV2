@@ -4,17 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="/output.css" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="robots" content="noindex" />
   </head>
 
-  <body class="flex min-h-screen items-center justify-center bg-black text-white">
-    <div id="user-data" class="w-80 rounded-xl bg-gray-900 p-8 text-center shadow-lg">
-      <h2 class="mb-4 text-4xl font-bold">Logged in as</h2>
+  <body class="bg-page text-fg-primary flex min-h-screen items-center justify-center px-4 font-sans text-base">
+    <div
+      id="user-data"
+      class="border-component-border bg-page-elevated w-full max-w-sm rounded-xl border p-8 text-center shadow-lg">
+      <h2 class="mb-4 text-2xl font-bold">Logged in as</h2>
       <img id="avatar" src="" alt="Discord Avatar" class="mx-auto mb-4 h-24 w-24 rounded-full" />
       <h2 id="username" class="mb-2 text-2xl font-bold">ERROR LOADING DATA</h2>
-      <p id="user-id" class="mb-4 text-gray-400">ERROR LOADING DATA</p>
-      <div class="flex w-full flex-row justify-between">
-        <a href="/modmail" class="inline-block rounded-lg bg-red-600 px-4 py-2 transition hover:bg-red-700">Modmail</a>
-        <a href="/api/discord/logout" class="inline-block rounded-lg bg-red-600 px-4 py-2 transition hover:bg-red-700"
+      <p id="user-id" class="text-fg-secondary mb-4">ERROR LOADING DATA</p>
+      <div class="flex w-full flex-row justify-between gap-3">
+        <a href="/modmail" class="bg-brand hover:bg-brand-hover inline-block rounded-lg px-4 py-2 transition-colors"
+          >Modmail</a
+        >
+        <a
+          href="/api/discord/logout"
+          class="bg-danger hover:bg-danger-hover inline-block rounded-lg px-4 py-2 transition-colors"
           >Logout</a
         >
       </div>

@@ -1,0 +1,13 @@
+<% const avatarName = typeof name === 'string' && name ? name : '?'; %> <% const avatarDiscordUserId = typeof
+discordUserId === 'string' ? discordUserId : ''; %> <% const avatarClassName = typeof className === 'string' ? className
+: ''; %>
+<span
+  class="<%= avatarClassName %> border-component-border bg-component-bg text-fg-primary relative flex shrink-0 items-center justify-center overflow-hidden border text-xs">
+  <span><%= avatarName.charAt(0).toUpperCase() %></span>
+  <% if (avatarDiscordUserId) { %>
+  <img
+    class="absolute inset-0 hidden h-full w-full object-cover"
+    data-discord-user-id="<%= avatarDiscordUserId %>"
+    alt="<%= avatarName %> avatar" />
+  <% } %>
+</span>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/output.css" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="robots" content="noindex" />
+    <title><%= title %></title>
+  </head>
+  <body class="bg-page text-fg-primary min-h-screen font-sans text-base">
+    <main class="mx-auto w-[calc(100%-32px)] max-w-[880px] py-20">
+      <h1 class="text-4xl font-semibold">Modmail</h1>
+      <p>Polyfrost Support</p>
+
+      <% const openTable = { title: 'Open tickets', tickets: open, emptyText: 'No open tickets', avatarClassName:
+      ['bg-success/10', 'text-success', 'h-8 w-8', 'rounded-full', 'text-sm'].join(' ') }; %> <% const closedTable = {
+      title: 'Recently closed', tickets: closed, emptyText: 'No recently closed tickets', avatarClassName:
+      ['text-fg-secondary', 'h-8 w-8', 'rounded-full', 'text-sm'].join(' ') }; %>
+
+      <div class="mt-8 space-y-3">
+        <%- include('../components/tickets-table', openTable) %> <%- include('../components/tickets-table', closedTable)
+        %>
+      </div>
+    </main>
+    <script nonce="<%= nonce %>">
+      document.addEventListener('DOMContentLoaded', () => {
+        const avatarRequests = new Map();
+        for (const avatar of document.querySelectorAll('img[data-discord-user-id]')) {
+          const userId = avatar.dataset.discordUserId;
+          if (!userId) continue;
+
+          let avatarRequest = avatarRequests.get(userId);
+          if (!avatarRequest) {
+            avatarRequest = fetch(`/api/discord/user/${encodeURIComponent(userId)}/avatar`).then(async (response) => {
+              if (!response.ok) throw new Error(`Could not load Discord avatar for ${userId}`);
+              const result = await response.json();
+              if (!result.success || typeof result.data !== 'string') {
+                throw new Error(`Invalid Discord avatar response for ${userId}`);
+              }
+              return result.data;
+            });
+            avatarRequests.set(userId, avatarRequest);
+          }
+
+          void avatarRequest
+            .then((src) => {
+              avatar.addEventListener(
+                'load',
+                () => {
+                  avatar.classList.remove('hidden');
+                  avatar.previousElementSibling?.classList.add('hidden');
+                },
+                { once: true }
+              );
+              avatar.src = src;
+            })
+            .catch((error) => console.error(error));
+        }
+      });
+    </script>
+  </body>
+</html>

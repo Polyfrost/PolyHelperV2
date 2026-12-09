@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/output.css" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="robots" content="noindex" />
+    <title><%= title %></title>
+  </head>
+  <body class="bg-page text-fg-primary min-h-screen font-sans text-base">
+    <% const ticketTitle = people[0]?.name || 'unknown'; %>
+    <main class="mx-auto w-[calc(100%-32px)] max-w-[880px] pt-12 sm:pt-14">
+      <section class="text-center">
+        <h1 class="text-2xl"><%= ticketTitle %></h1>
+        <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+          <% if (closed) { %>
+          <span class="border-component-border bg-component-bg inline-flex items-center gap-1.5 rounded px-2 py-1">
+            <span class="bg-fg-secondary h-1.5 w-1.5 rounded-full"></span>
+            <span>Closed ticket</span>
+          </span>
+          <% } else { %>
+          <span class="bg-success/10 text-success inline-flex rounded px-2 py-1">Open ticket</span>
+          <% } %>
+          <span class="text-fg-secondary text-[11px]"><%= ticketId %></span>
+        </div>
+      </section>
+
+      <div class="mt-8 grid gap-3 lg:grid-cols-[600px_218px]">
+        <section class="border-component-border bg-page-elevated h-fit rounded-[3px] border" aria-label="Conversation">
+          <div class="flex h-[42px] items-center justify-between px-4 text-xs">
+            <span>Conversation</span>
+            <span class="text-fg-secondary"><%= messages.length %> messages</span>
+          </div>
+
+          <div>
+            <% for (const message of messages) { %> <%- include('../components/message', { message }) %> <% } %>
+          </div>
+
+          <% if (closed) { %>
+          <div class="border-component-border flex h-[42px] items-center border-t px-4 text-xs">
+            Ticket closed <%= closedReason ? '· ' + closedReason : '· Closed ticket' %>
+          </div>
+          <% } %>
+        </section>
+
+        <aside class="border-component-border bg-page-elevated h-fit rounded-[3px] border" aria-label="Participants">
+          <div class="flex h-[42px] items-center px-4 text-xs">Participants</div>
+          <% for (const person of people) { %>
+          <div class="border-component-border border-t px-4 py-3">
+            <div class="flex items-center gap-2">
+              <%- include('../components/avatar', { name: person.name, discordUserId: person.discordUserId, className:
+              'h-7 w-7 rounded-full text-sm' }) %>
+              <p class="text-xs font-medium"><%= person.name %></p>
+            </div>
+            <p class="text-fg-secondary mt-1 text-sm">Receives messages on <%= person.platform %></p>
+            <% for (const account of person.accounts) { %>
+            <p class="text-fg-secondary mt-1 truncate text-sm">
+              <%= account.platform %>_<%= account.name %> (<%= account.externalId %>)
+            </p>
+            <% } %>
+          </div>
+          <% } %>
+        </aside>
+      </div>
+
+      <% if (!closed) { %>
+      <div class="mt-3 space-y-3 lg:w-[600px]">
+        <form
+          id="reply-form"
+          class="border-component-border bg-page-elevated space-y-3 rounded-[3px] border p-4"
+          method="post"
+          action="/api/modmail/tickets/<%= ticketId %>/reply"
+          enctype="multipart/form-data">
+          <input type="hidden" name="csrf" value="<%= csrf %>" />
+          <textarea
+            class="border-component-border bg-component-bg text-fg-primary placeholder:text-fg-secondary focus:border-brand w-full rounded-md border p-3 focus:outline-none"
+            name="content"
+            rows="3"
+            placeholder="Reply (start with // for an internal note)"></textarea>
+          <div class="flex items-center justify-between gap-3">
+            <input
+              class="border-component-border bg-component-bg text-fg-primary file:bg-ghost-overlay file:text-fg-primary min-w-0 flex-1 rounded-md border p-2 file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1"
+              type="file"
+              name="files"
+              multiple />
+            <button class="bg-brand hover:bg-brand-hover rounded-md px-4 py-2 text-xs transition-colors">Send</button>
+          </div>
+        </form>
+        <form id="close-form" class="flex gap-3" method="post" action="/api/modmail/tickets/<%= ticketId %>/close">
+          <input type="hidden" name="csrf" value="<%= csrf %>" />
+          <input
+            class="border-component-border bg-component-bg text-fg-primary placeholder:text-fg-secondary focus:border-brand min-w-0 flex-1 rounded-md border px-3 py-2 text-xs focus:outline-none"
+            name="reason"
+            placeholder="Close reason" />
+          <button class="bg-danger hover:bg-danger-hover rounded-md px-4 py-2 text-xs transition-colors">
+            Close ticket
+          </button>
+        </form>
+      </div>
+      <% } %>
+    </main>
+
+    <script nonce="<%= nonce %>">
+      document.addEventListener('DOMContentLoaded', () => {
+        const avatarRequests = new Map();
+        for (const avatar of document.querySelectorAll('img[data-discord-user-id]')) {
+          const userId = avatar.dataset.discordUserId;
+          if (!userId) continue;
+
+          let avatarRequest = avatarRequests.get(userId);
+          if (!avatarRequest) {
+            avatarRequest = fetch(`/api/discord/user/${encodeURIComponent(userId)}/avatar`).then(async (response) => {
+              if (!response.ok) throw new Error(`Could not load Discord avatar for ${userId}`);
+              const result = await response.json();
+              if (!result.success || typeof result.data !== 'string') {
+                throw new Error(`Invalid Discord avatar response for ${userId}`);
+              }
+              return result.data;
+            });
+            avatarRequests.set(userId, avatarRequest);
+          }
+
+          void avatarRequest
+            .then((src) => {
+              avatar.addEventListener(
+                'load',
+                () => {
+                  avatar.classList.remove('hidden');
+                  avatar.previousElementSibling?.classList.add('hidden');
+                },
+                { once: true }
+              );
+              avatar.src = src;
+            })
+            .catch((error) => console.error(error));
+        }
+
+        async function submitJsonForm(form, successMessage, successUrl) {
+          try {
+            const response = await fetch(form.action, {
+              method: 'POST',
+              body: new FormData(form),
+              headers: { Accept: 'application/json' }
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) return alert(result.info || successMessage);
+            window.location.assign(successUrl);
+          } catch (error) {
+            console.error(error);
+            alert('Something went wrong. Please try again.');
+          }
+        }
+
+        const replyForm = document.getElementById('reply-form');
+        const closeForm = document.getElementById('close-form');
+
+        replyForm?.querySelector('textarea[name="content"]')?.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+          event.preventDefault();
+          replyForm.requestSubmit();
+        });
+
+        replyForm?.addEventListener('submit', (event) => {
+          event.preventDefault();
+          void submitJsonForm(event.currentTarget, 'Reply failed', '/modmail/tickets/<%= ticketId %>');
+        });
+
+        closeForm?.addEventListener('submit', (event) => {
+          event.preventDefault();
+          void submitJsonForm(event.currentTarget, 'Close failed', '/modmail');
+        });
+      });
+    </script>
+  </body>
+</html>
