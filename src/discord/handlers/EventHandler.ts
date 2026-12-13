@@ -42,6 +42,7 @@ class EventHandler {
 
   private async onTicketUnarchive(ticket: Ticket, action: TicketAction) {
     if (!ticket.closed) return;
+    if (!(await ticket.canReopen(action.executor.id))) return await ticket.rearchive(action);
     await ticket.open(action);
   }
 

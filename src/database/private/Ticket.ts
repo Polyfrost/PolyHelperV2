@@ -106,6 +106,17 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return supportRole ? await hasRole(member, supportRole) : false;
   }
 
+  async canReopen(userId: string): Promise<boolean> {
+    if (userId === this.owner) return true;
+    return await this.isStaffMember(await this.getGuildMember(userId, false));
+  }
+
+  async rearchive({ executor }: TicketAction) {
+    const thread = await this.getThread();
+    await thread.setLocked(true, `Closed ticket unarchived by ${getUserDisplayName(executor)}`);
+    await thread.setArchived(true, `Closed ticket unarchived by ${getUserDisplayName(executor)}`);
+  }
+
   get taggedProject(): Project | null {
     if (!this.taggedProjectId) return null;
     return this.manager.getProject(this.taggedProjectId) ?? null;
@@ -285,6 +296,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     if (closeRequest) await this.manager.deleteCloseRequest(closeRequest.id);
     const logMessage = await this.getTicketLogMessage().catch(() => null);
     if (logMessage) await logMessage.edit({ content: `~~${logMessage.content}~~` });
+    await thread.setLocked(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     await thread.setArchived(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     this.manager.updateTicket({
       ...updated.toJSON(),
@@ -298,6 +310,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     if (!this.closed) throw new PolyHelperError('This ticket is already open');
     const thread = await this.getThread();
     await thread.setArchived(false, `Ticket opened by ${getUserDisplayName(executor)}`);
+    if (thread.locked) await thread.setLocked(false, `Ticket opened by ${getUserDisplayName(executor)}`);
     const updated = await this.rename({
       executor,
       name: this.name,
