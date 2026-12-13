@@ -107,7 +107,6 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   }
 
   async canReopen(userId: string): Promise<boolean> {
-    if (userId === this.owner) return true;
     return await this.isStaffMember(await this.getGuildMember(userId, false));
   }
 
