@@ -6,6 +6,7 @@ import type DatabaseManager from '../DatabaseManager.ts';
 import type EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import type Ticket from './Ticket.ts';
 import type { DatabaseCloseRequest, DatabaseItemName } from '../../types/database.ts';
+import type { AutocompleteOption } from '../../types/discord.ts';
 
 class CloseRequest extends BaseParsedDatabaseItem<DatabaseCloseRequest> {
   readonly ticketId: DatabaseCloseRequest['ticketId'];
@@ -44,6 +45,10 @@ class CloseRequest extends BaseParsedDatabaseItem<DatabaseCloseRequest> {
 
   async getCloserDiscord(): Promise<GuildMember> {
     return await this.getGuildMember(this.closer);
+  }
+
+  override toAutocompleteOption(): AutocompleteOption {
+    return { name: this.id, value: this.id };
   }
 
   override toEmbed(): EmbedHelper {
