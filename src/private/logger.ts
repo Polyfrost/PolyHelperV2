@@ -7,11 +7,11 @@ import { dirname, resolve } from 'node:path';
 import { getTimestamp, replaceVariables, titleCase } from '../utils/stringUtils.ts';
 import type { LogData } from '../types/misc.ts';
 
-const otherLog = { level: 'other', background: chalk.bgCyan.black, color: chalk.reset.cyan };
+const otherLog = { level: 'other', background: chalk.bgGray.black, color: chalk.reset.gray };
 const logs: LogData[] = [
   { level: 'discord', background: chalk.bgMagenta.black, color: chalk.reset.magenta },
   { level: 'scripts', background: chalk.bgBlue.black, color: chalk.reset.blue },
-  { level: 'web', background: chalk.bgMagenta.black, color: chalk.reset.magenta },
+  { level: 'web', background: chalk.bgCyan.black, color: chalk.reset.cyan },
   { level: 'web-hit', background: chalk.bgGreen.black, color: chalk.reset.green, file: 'web', name: 'web' },
   { level: 'web-miss', background: chalk.bgYellow.black, color: chalk.reset.yellow, file: 'web', name: 'web' },
   otherLog,
