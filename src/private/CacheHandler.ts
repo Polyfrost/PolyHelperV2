@@ -20,6 +20,11 @@ class CacheHandler {
     return this.cache.get<T>(key);
   }
 
+  remainingTtl(key: string): number {
+    const expiresAt = this.cache.getTtl(key);
+    return expiresAt === undefined ? 0 : Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+  }
+
   keys(): string[] {
     return this.cache.keys();
   }

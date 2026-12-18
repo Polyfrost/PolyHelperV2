@@ -1,7 +1,7 @@
 import BaseInteractionHandler from '../private/BaseInteractionHandler.ts';
 import PolyHelperError from '../../private/error.ts';
 import { type AutocompleteInteraction, type ChatInputCommandInteraction, MessageFlags, REST, Routes } from 'discord.js';
-import { InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
+import { InteractionFlag, InteractionResponse, type InteractionWithGuild } from '../../types/discord.ts';
 import { isInteractionInsideOfGuild } from '../../utils/discordUtils.ts';
 import { toCamelCase, upperFirst } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
@@ -49,7 +49,7 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
         throw new PolyHelperError('Please run this interaction inside of a guild');
       }
       if (element.metadata.fetchGuildMember) {
-        interaction.member = await interaction.guild.members.fetch(interaction.user.id);
+        interaction.member = await (this.discord.guild ?? interaction.guild).members.fetch(interaction.user.id);
       }
 
       const hasPermission = await this.checkPermission(interaction, element.metadata.permission).catch(
@@ -90,15 +90,20 @@ class CommandHandler extends BaseInteractionHandler<ChatInputCommandInteraction,
     const commands = this.elements.map((command) => command.metadata.toJSON());
     const contextMenus = this.discord.contextMenuHandler.elements.map((contextMenu) => contextMenu.metadata.toJSON());
 
-    await rest
-      .put(Routes.applicationGuildCommands(clientId, this.discord.application.config.discord.serverId), {
-        body: [...commands, ...contextMenus]
-      })
-      .then(() =>
-        console.discord(
-          `Successfully reloaded ${[...commands, contextMenus].length} application guilds command(s) into ${this.discord.application.config.discord.serverId}.`
-        )
-      );
+    const { serverId } = this.discord.application.config.discord;
+    const { modmail } = this.discord.application.config;
+    const deployments = [{ guildId: serverId, body: [...commands, ...contextMenus] }];
+    // The staff server only gets /modmail, so its admins can't run main-server commands there.
+    if (modmail.enabled && modmail.guildId !== serverId) {
+      deployments.push({
+        guildId: modmail.guildId,
+        body: commands.filter((command) => command.flags.includes(InteractionFlag.ModmailFlag))
+      });
+    }
+    for (const { guildId, body } of deployments) {
+      await rest.put(Routes.applicationGuildCommands(clientId, guildId), { body });
+      console.discord(`Successfully reloaded ${body.length} application guilds command(s) into ${guildId}.`);
+    }
   }
 }
 

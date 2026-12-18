@@ -5,3 +5,4 @@
 /config.example.json
 /pnpm-lock.yaml
 /skills/
+/src/web/public/output.css

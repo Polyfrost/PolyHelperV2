@@ -19,16 +19,23 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
   readonly supportRole: DatabaseSupportTeam['supportRole'];
   readonly newTicketPingRole: DatabaseSupportTeam['newTicketPingRole'];
   readonly inactivityTicketPingRole: DatabaseSupportTeam['inactivityTicketPingRole'];
+  readonly #additionalRoles: DatabaseSupportTeam['additionalRoles'];
   constructor(data: DatabaseSupportTeam, manager: DatabaseManager) {
     super(data, manager);
     this.name = data.name;
     this.supportRole = data.supportRole;
     this.newTicketPingRole = data.newTicketPingRole;
     this.inactivityTicketPingRole = data.inactivityTicketPingRole;
+    this.#additionalRoles = data.additionalRoles;
   }
 
   get panels(): Panel[] {
     return this.manager.getPanels({ supportTeamId: this.id });
+  }
+
+  get additionalRoles(): string[] {
+    if (this.#additionalRoles === null) return [];
+    return this.#additionalRoles.split(';');
   }
 
   async getSupportRole(): Promise<Role> {
@@ -43,6 +50,12 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
     return await this.getRole(this.inactivityTicketPingRole);
   }
 
+  async getAdditionalRoles(): Promise<Role[]> {
+    const roles: Role[] = [];
+    for (const roleId of this.additionalRoles) roles.push(await this.getRole(roleId));
+    return roles;
+  }
+
   override toAutocompleteOption(): AutocompleteOption {
     return { name: `${this.name} (${this.id})`, value: this.id };
   }
@@ -53,12 +66,10 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
       .setTitle('Showing Support Team Data')
       .addFields(
         { name: 'Name', value: this.name, format: 'Block' },
-        { name: 'Support Role', value: `<@&${this.supportRole}> (\`${this.supportRole}\`)` },
-        { name: 'New Ticket Ping Role', value: `<@&${this.newTicketPingRole}> (\`${this.newTicketPingRole}\`)` },
-        {
-          name: 'Ticket Inactivity Ping Role',
-          value: `<@&${this.inactivityTicketPingRole}> (\`${this.inactivityTicketPingRole}\`)`
-        },
+        { name: 'Support Role', value: this.supportRole, format: 'Discord Role' },
+        { name: 'New Ticket Ping Role', value: this.newTicketPingRole, format: 'Discord Role' },
+        { name: 'Ticket Inactivity Ping Role', value: this.inactivityTicketPingRole, format: 'Discord Role' },
+        { name: 'Additional Roles', value: this.additionalRoles.map((roleId) => `<@&${roleId}>`).join(' ') },
         { name: 'Amount of Panels', value: this.panels.length, format: 'Number Small Block' }
       );
   }
@@ -89,7 +100,8 @@ class SupportTeam extends BaseParsedDatabaseItem<DatabaseSupportTeam> {
       name: this.name,
       supportRole: this.supportRole,
       newTicketPingRole: this.newTicketPingRole,
-      inactivityTicketPingRole: this.inactivityTicketPingRole
+      inactivityTicketPingRole: this.inactivityTicketPingRole,
+      additionalRoles: this.#additionalRoles
     };
   }
 }

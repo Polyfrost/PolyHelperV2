@@ -1,0 +1,1 @@
+ALTER TABLE supportTeams ADD COLUMN additionalRoles TEXT DEFAULT NULL

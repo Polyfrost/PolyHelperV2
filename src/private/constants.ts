@@ -1,5 +1,9 @@
+import ms from 'ms';
 import type { CreditData, DevData } from '../types/application.ts';
 import type { EmbedStyleData } from '../types/discord.ts';
+
+export const TicketInactivityCloseDelay = ms('7d');
+export const TicketInactivityCloseWarning = "If we're waiting on a reply from you, this ticket will be closed";
 
 export const EmbedStyles = {
   Generic: { color: 'Blue' },

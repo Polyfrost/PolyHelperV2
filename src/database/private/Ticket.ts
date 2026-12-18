@@ -15,7 +15,15 @@ import {
   User
 } from 'discord.js';
 import { CloseRequestButtons, ViewDataButton } from '../../discord/private/ComponentHelper.ts';
-import { getId, getMention, getUserDisplayName, isSupportMember } from '../../utils/discordUtils.ts';
+import { TicketInactivityCloseDelay, TicketInactivityCloseWarning } from '../../private/constants.ts';
+import {
+  getId,
+  getMention,
+  getUserDisplayName,
+  hasRole,
+  isGuildMember,
+  isSupportMember
+} from '../../utils/discordUtils.ts';
 import { getReason, replaceVariables } from '../../utils/stringUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type CloseRequest from './CloseRequest.ts';
@@ -42,6 +50,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   readonly closedReason: DatabaseTicket['closedReason'];
   readonly ticketLogsMesageId: DatabaseTicket['ticketLogsMesageId'];
   readonly #hasMessageFromOwner: DatabaseTicket['hasMessageFromOwner'];
+  readonly #hasMessageFromSupport: DatabaseTicket['hasMessageFromSupport'];
   readonly #closed: DatabaseTicket['closed'];
   constructor(data: DatabaseTicket, manager: DatabaseManager) {
     super(data, manager);
@@ -60,6 +69,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     this.closedReason = data.closedReason;
     this.ticketLogsMesageId = data.ticketLogsMesageId;
     this.#hasMessageFromOwner = data.hasMessageFromOwner;
+    this.#hasMessageFromSupport = data.hasMessageFromSupport;
     this.#closed = data.closed;
   }
 
@@ -75,6 +85,10 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return Boolean(this.#hasMessageFromOwner);
   }
 
+  get hasMessageFromSupport(): boolean {
+    return Boolean(this.#hasMessageFromSupport);
+  }
+
   get closed(): boolean {
     return Boolean(this.#closed);
   }
@@ -83,6 +97,13 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     const panel = this.manager.getPanel(this.panelId);
     if (!panel) throw new PolyHelperError('Could not find the matching panel?');
     return panel;
+  }
+
+  async isStaffMember(member: GuildMember | null): Promise<boolean> {
+    if (!isGuildMember(member)) return false;
+    if (await isSupportMember(member)) return true;
+    const supportRole = this.panel.supportTeam?.supportRole;
+    return supportRole ? await hasRole(member, supportRole) : false;
   }
 
   get taggedProject(): Project | null {
@@ -128,18 +149,19 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     return await thread.messages.fetch(this.inactivityNoticeId).catch(() => null);
   }
 
-  async sendInactivityNotice(): Promise<Ticket> {
+  async sendInactivityNotice(pingSupport: boolean = true): Promise<Ticket> {
     const thread = await this.getThread();
     if (!thread.sendable || thread.locked) return this;
     if (thread.archived) await thread.setArchived(false, 'Sending a ticket inactivity reminder');
 
     const message = await thread.send({
       content: [
-        `This ticket appears to be inactive. <@${this.owner}> ${this.panel.supportTeam?.inactivityTicketPingRole ? `<@&${this.panel.supportTeam.inactivityTicketPingRole}>` : ''}`.trim(),
+        `This ticket appears to be inactive. <@${this.owner}> ${pingSupport && this.panel.supportTeam?.inactivityTicketPingRole ? `<@&${this.panel.supportTeam.inactivityTicketPingRole}>` : ''}`.trim(),
         this.lastMessageTimestamp === null
           ? 'No messages have been sent yet.'
           : `Last message was <t:${Math.floor(this.lastMessageTimestamp / 1000)}:R>`,
-        'Is this problem still occurring? Are there any updates we should know about?'
+        'Is this problem still occurring? Are there any updates we should know about?',
+        `${TicketInactivityCloseWarning} <t:${Math.floor((Date.now() + TicketInactivityCloseDelay) / 1000)}:R>.`
       ].join('\n'),
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -153,13 +175,16 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   async refreshThread(): Promise<number | undefined> {
     const thread = await this.getThread();
     const threadArchiveDelay = ms('5m');
+    if (thread.archived) {
+      await thread.setArchived(false, 'Ticket is still open');
+      return;
+    }
     if (thread.autoArchiveDuration === null) await thread.setAutoArchiveDuration(ThreadAutoArchiveDuration.OneWeek);
 
     const lastMessage = await this.getLastMessageInTicket();
     const lastActivity = lastMessage?.createdTimestamp ?? thread.createdTimestamp ?? Date.now();
     const autoArchiveAt = lastActivity + ms(`${thread.autoArchiveDuration ?? ThreadAutoArchiveDuration.OneWeek}m`);
     if (autoArchiveAt - Date.now() > threadArchiveDelay) return;
-    if (thread.archived) await thread.setArchived(false);
 
     if (thread.editable && !thread.locked) {
       const nextDuration =
@@ -246,6 +271,8 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
   async close({ reason, executor }: TicketAction) {
     if (this.closed) throw new PolyHelperError('This ticket is already closed');
     if (this.pinned) throw new PolyHelperError('This ticket is pinned. Please unpin it before closing');
+    const thread = await this.getThread();
+    if (thread.archived) await thread.setArchived(false, 'Closing ticket');
     const updated = await this.rename({
       executor,
       name: this.name,
@@ -253,12 +280,12 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       closed: true,
       silent: true
     });
-    const thread = await this.getThread();
     await thread.send({ embeds: [new TicketActionEmbed({ title: 'Closed', reason, executor })] });
     const closeRequest = this.manager.getCloseRequestByTicketId(this.id);
     if (closeRequest) await this.manager.deleteCloseRequest(closeRequest.id);
-    const logMessage = await this.getTicketLogMessage();
+    const logMessage = await this.getTicketLogMessage().catch(() => null);
     if (logMessage) await logMessage.edit({ content: `~~${logMessage.content}~~` });
+    await thread.setLocked(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     await thread.setArchived(true, `Ticket closed by ${getUserDisplayName(executor)}`);
     this.manager.updateTicket({
       ...updated.toJSON(),
@@ -272,6 +299,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
     if (!this.closed) throw new PolyHelperError('This ticket is already open');
     const thread = await this.getThread();
     await thread.setArchived(false, `Ticket opened by ${getUserDisplayName(executor)}`);
+    await thread.setLocked(false, `Ticket opened by ${getUserDisplayName(executor)}`);
     const updated = await this.rename({
       executor,
       name: this.name,
@@ -280,9 +308,16 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       silent: true
     });
     await thread.send({ embeds: [new TicketActionEmbed({ title: 'Opened', reason, executor })] });
-    const logMessage = await this.getTicketLogMessage();
+    const logMessage = await this.getTicketLogMessage().catch(() => null);
     if (logMessage) await logMessage.edit({ content: logMessage.content.replaceAll('~', '') });
-    this.manager.updateTicket({ ...updated.toJSON(), closed: 0, closedBy: null, closedReason: null });
+    this.manager.updateTicket({
+      ...updated.toJSON(),
+      lastMessageTimestamp: Date.now(),
+      inactivityNoticeId: null,
+      closed: 0,
+      closedBy: null,
+      closedReason: null
+    });
   }
 
   async pin({ reason, executor }: TicketAction) {
@@ -495,7 +530,8 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
         { name: 'Is Closed', value: this.closed, format: 'Boolean', inline: true },
         { name: 'Is Pinned', value: this.pinned, format: 'Boolean', inline: true },
         { name: 'Is Silenced', value: this.inactivitySilenced, format: 'Boolean', inline: true },
-        { name: 'Has Message From Owner', value: this.hasMessageFromOwner, format: 'Boolean', inline: true }
+        { name: 'Has Message From Owner', value: this.hasMessageFromOwner, format: 'Boolean', inline: true },
+        { name: 'Has Message From Support', value: this.hasMessageFromSupport, format: 'Boolean', inline: true }
       );
   }
 
@@ -558,6 +594,7 @@ class Ticket extends BaseParsedDatabaseItem<DatabaseTicket> {
       closedReason: this.closedReason,
       ticketLogsMesageId: this.ticketLogsMesageId,
       hasMessageFromOwner: this.#hasMessageFromOwner,
+      hasMessageFromSupport: this.#hasMessageFromSupport,
       closed: this.#closed
     };
   }

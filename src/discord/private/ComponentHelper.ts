@@ -372,7 +372,12 @@ export function SupportTeamModal(supportTeam?: SupportTeam | DatabaseSupportTeam
         .setMaxValues(1)
         .setRequired(true)
         .setDefaultRoles(...(supportTeam?.inactivityTicketPingRole ? [supportTeam.inactivityTicketPingRole] : []))
-    )
+    ),
+    new LabelBuilder()
+      .setLabel('Additional roles to add')
+      .setRoleSelectMenuComponent(
+        new RoleSelectMenuBuilder().setCustomId('additionalRoles').setMinValues(0).setMaxValues(5).setRequired(false)
+      )
   );
 }
 
@@ -523,15 +528,6 @@ export function getSearchContainer(
         unspecified: 'Unspecified'
       })
     )
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Inactivity State'))
-    .addActionRowComponents(
-      createBooleanFilter(
-        `ticketSearchFilterSelect:${searchId}:inactivitySilenced`,
-        'Inactivity State',
-        search.inactivitySilenced,
-        { true: 'Silenced', false: 'Unsilenced', unspecified: 'Unspecified' }
-      )
-    )
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('Closed By'))
     .addActionRowComponents(
       new ActionRowBuilder<UserSelectMenuBuilder>().addComponents(
@@ -565,6 +561,32 @@ export function getSearchContainer(
         { label: 'Descending', value: 'DESC', selected: search.sortDirection === 'DESC' }
       ])
     )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Auto Close'))
+    .addActionRowComponents(
+      createBooleanFilter(`ticketSearchFilterSelect:${searchId}:hasAutoClose`, 'Has Auto Close', search.hasAutoClose, {
+        true: 'True',
+        false: 'False',
+        unspecified: 'Unspecified'
+      })
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Message From Owner'))
+    .addActionRowComponents(
+      createBooleanFilter(
+        `ticketSearchFilterSelect:${searchId}:hasMessageFromOwner`,
+        'Has Message From Owner',
+        search.hasMessageFromOwner,
+        { true: 'True', false: 'False', unspecified: 'Unspecified' }
+      )
+    )
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('Has Message From Support'))
+    .addActionRowComponents(
+      createBooleanFilter(
+        `ticketSearchFilterSelect:${searchId}:hasMessageFromSupport`,
+        'Has Message From Support',
+        search.hasMessageFromSupport,
+        { true: 'True', false: 'False', unspecified: 'Unspecified' }
+      )
+    )
     .addActionRowComponents(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
@@ -593,7 +615,12 @@ export function TicketSearchResults(
     search.owner && `**Owner:** <@${search.owner}> (${search.owner})`,
     search.closedBy && `**Closed By:** <@${search.closedBy}> (${search.closedBy})`,
     search.sort && `**Sort:** \`${search.sort}\``,
-    search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``
+    search.sortDirection && `**Sort Direction:** \`${search.sortDirection}\``,
+    search.hasAutoClose && `**Has Auto Close:** \`${search.hasAutoClose ? 'True' : 'False'}\``,
+    search.hasMessageFromOwner !== undefined &&
+      `**Has Message From Owner:** \`${search.hasMessageFromOwner ? 'True' : 'False'}\``,
+    search.hasMessageFromSupport !== undefined &&
+      `**Has Message From Support:** \`${search.hasMessageFromSupport ? 'True' : 'False'}\``
   ].filter((filter): filter is string => Boolean(filter));
 
   return [
@@ -627,6 +654,11 @@ export function TicketSearchResults(
       new ButtonBuilder()
         .setCustomId('joinTickets')
         .setLabel('Join Found Ticket Threads')
+        .setStyle(ButtonStyle.Secondary)
+        .setDisabled(tickets.length === 0),
+      new ButtonBuilder()
+        .setCustomId('viewTicketsFlat')
+        .setLabel('View Flat')
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(tickets.length === 0)
     )

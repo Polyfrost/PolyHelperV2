@@ -1,9 +1,11 @@
 import CacheHandler from './private/CacheHandler.ts';
 import DatabaseManager from './database/DatabaseManager.ts';
 import DiscordManager from './discord/DiscordManager.ts';
+import ModmailManager from './modmail/ModmailManager.ts';
 import PolyHelperError from './private/error.ts';
 import ScriptManager from './scripts/ScriptManager.ts';
 import SparkManager from './spark/SparkManager.ts';
+import WebManager from './web/WebManager.ts';
 import axios, { AxiosHeaders, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 import packageJson from '../package.json' with { type: 'json' };
 import { CommonDevs } from './private/constants.ts';
@@ -18,18 +20,22 @@ import type { MaintainerDevData, RuntimeInformation, ValidErrors } from './types
 class Application implements Lifecycle {
   static readonly package: typeof packageJson = packageJson;
   static readonly runtimeInformation = Object.freeze({ commit: this.getGitCommit(), dirty: this.getGitDirty() });
+  static readonly cache: CacheHandler = new CacheHandler();
   private state: LifecycleState = 'idle';
   private extensionsLoaded: boolean = false;
   readonly database: DatabaseManager;
   readonly discord: DiscordManager;
+  readonly modmail: ModmailManager;
   readonly scripts: ScriptManager;
   readonly spark: SparkManager;
-  static readonly cache: CacheHandler = new CacheHandler();
+  readonly web: WebManager;
   constructor(readonly config: Config) {
     this.database = new DatabaseManager(this);
     this.discord = new DiscordManager(this);
+    this.modmail = new ModmailManager(this);
     this.scripts = new ScriptManager(this);
     this.spark = new SparkManager(this);
+    this.web = new WebManager(this);
   }
 
   async start(): Promise<void> {
@@ -48,8 +54,10 @@ class Application implements Lifecycle {
         ]);
         this.extensionsLoaded = true;
       }
+      await this.database.start();
       await this.discord.start();
       await this.scripts.start();
+      await this.web.start();
       this.state = 'running';
     } catch (error: unknown) {
       try {
@@ -65,7 +73,12 @@ class Application implements Lifecycle {
     if (this.state === 'stopping' || this.state === 'idle') return;
     this.state = 'stopping';
     const errors: unknown[] = [];
-    for (const stop of [() => this.scripts.stop(), () => this.discord.stop(), () => this.database.stop()]) {
+    for (const stop of [
+      () => this.web.stop(),
+      () => this.scripts.stop(),
+      () => this.discord.stop(),
+      () => this.database.stop()
+    ]) {
       try {
         await stop();
       } catch (error: unknown) {

@@ -15,6 +15,7 @@ import {
   type Guild,
   Message,
   MessageFlags,
+  Partials,
   PermissionFlagsBits,
   type SendableChannels
 } from 'discord.js';
@@ -69,8 +70,10 @@ class DiscordManager implements Lifecycle {
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
-        GatewayIntentBits.GuildModeration
-      ]
+        GatewayIntentBits.GuildModeration,
+        GatewayIntentBits.DirectMessages
+      ],
+      partials: [Partials.Channel]
     });
     client.discordManager = this;
     this.client = client;
@@ -83,6 +86,7 @@ class DiscordManager implements Lifecycle {
             if (!this.isClientOnline() || !this.client.user) return;
             console.discord(`Logged in as ${this.client.user.username} (${this.client.user.id})!`);
             await this.loadGuild();
+            this.client.user.setPresence({ activities: [{ name: 'Message me for support!' }] });
             this.state = 'running';
             resolve();
           } catch (error: unknown) {
@@ -249,15 +253,20 @@ class DiscordManager implements Lifecycle {
         name: type,
         permissionOverwrites: [{ id: this.guild.id, deny: [PermissionFlagsBits.ViewChannel] }]
       });
+      await this.setChannel(type, channel.id);
       await channel.send({ content: "New auto generated channel created. Please set it's permissions correctly" });
-      this.application.config.discord.channels[type] = channel.id;
-      await writeFile('config.json', JSON.stringify(this.application.config, null, 2), 'utf-8');
       return channel;
     }
 
     const channel = await this.client.channels.fetch(config);
     if (channel === null || !channel.isSendable()) throw new PolyHelperError(`Channel "${type}" not found!`);
     return channel;
+  }
+
+  async setChannel(type: keyof Config['discord']['channels'], id: string): Promise<void> {
+    this.application.config.discord.channels[type] = id;
+    const configPath = process.env.CONFIG_PATH ?? 'config.json';
+    await writeFile(configPath, JSON.stringify(this.application.config, null, 2), 'utf-8');
   }
 
   private readonly reportError = (error: unknown): Promise<void> => this.handleError(toError(error));

@@ -55,7 +55,14 @@ abstract class BaseInteractionHandler<
         throw new PolyHelperError('Please run this interaction inside of a guild');
       }
       if (element.metadata.fetchGuildMember) {
-        interaction.member = await interaction.guild.members.fetch(interaction.user.id);
+        /*
+         * Permission roles live in the main server, also for commands run in the modmail staff server. Uncached, since
+         * there's no GuildMembers intent to keep roles current.
+         */
+        interaction.member = await (this.discord.guild ?? interaction.guild).members.fetch({
+          user: interaction.user.id,
+          force: true
+        });
       }
 
       await this.checkPermission(interaction, element.metadata.permission);

@@ -7,6 +7,7 @@ declare global {
     discord: (message: string) => void;
     scripts: (message: string) => void;
     other: (message: string) => void;
+    web: { info: (message: string) => void; hit: (message: string) => void; miss: (message: string) => void };
   }
 }
 
@@ -14,6 +15,8 @@ export interface LogData {
   level: string;
   background: ChalkInstance;
   color: ChalkInstance;
+  file?: string;
+  name?: string;
 }
 
 export interface TicketAction {

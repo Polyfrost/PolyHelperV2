@@ -69,6 +69,9 @@ export const ConfigDiscordChannels = zod
     ticketLogs: ConfigDiscordChannelIdGenerate,
     botLogs: ConfigDiscordChannelIdGenerate,
     sparkAnalysis: ConfigDiscordChannelIdGenerate,
+    unansweredTickets: ConfigDiscordChannelId.nullable().meta({
+      description: 'Discord channel id. If null, the unanswered tickets list is disabled'
+    }),
     testersChat: ConfigDiscordChannelId
   })
   .meta({ description: 'Configuration options the discord channels' });
@@ -128,6 +131,74 @@ export const ConfigSparkAnalysis = zod
   })
   .meta({ description: 'Configuration options for spark profile analysis' });
 
+export const ConfigModmailPolyPlus = zod
+  .object({
+    enabled: zod
+      .boolean()
+      .meta({ description: 'Should players be able to open tickets from the in-game Support chat' }),
+    apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
+    bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
+  })
+  .meta({ description: 'Bridge to in-game PolyPlus support chats' });
+export const ConfigModmailBase = zod.object({
+  pingRoleId: zod
+    .string()
+    .nullable()
+    .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
+  maxUploadMB: zod
+    .number()
+    .positive()
+    .meta({
+      description:
+        'Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website'
+    }),
+  attachmentsLocation: zod.string().meta({ description: 'Folder where modmail attachments are saved' }),
+  attachmentsMaxMB: zod
+    .number()
+    .positive()
+    .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' }),
+  polyplus: ConfigModmailPolyPlus
+});
+export const ConfigModmail = zod
+  .discriminatedUnion('enabled', [
+    ConfigModmailBase.extend({
+      enabled: zod.literal(true).meta({ description: 'Should modmail run' }),
+      guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
+      channelId: zod
+        .string()
+        .meta({
+          description:
+            'Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags'
+        })
+    }),
+    ConfigModmailBase.extend({
+      enabled: zod.literal(false).meta({ description: 'Should modmail run' }),
+      guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' }),
+      channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
+    })
+  ])
+  .meta({ description: 'Configuration options for DM based support tickets' });
+
+export const ConfigWeb = zod
+  .object({
+    enabled: zod.boolean().meta({ description: 'Should the staff website be served' }),
+    port: zod.number().int().positive().meta({ description: 'Port the staff website listens on' }),
+    publicUrl: zod
+      .string()
+      .regex(/^https?:\/\/[^/]+$/, 'Must be an origin like https://example.com, with no path or trailing slash')
+      .meta({
+        description: 'Public URL of the staff website, without a trailing slash. Used for links and Discord login'
+      }),
+    maxUploadMB: zod
+      .number()
+      .positive()
+      .meta({ description: 'Largest upload for one website reply. Bigger Discord attachments stay as Discord links' }),
+    clientSecret: zod
+      .string()
+      .meta({ description: "The Discord application's OAuth2 client secret, used for staff login" })
+  })
+  .meta({ description: 'Staff website for reading and answering modmail tickets' });
+
 export const Config = zod.object({
   $schema: zod.string().meta({ description: '!IMPORTANT DO NOT TOUCH\nConfig schema format path' }),
   configVersion: zod
@@ -138,6 +209,8 @@ export const Config = zod.object({
   discord: ConfigDiscord,
   logger: ConfigLogger,
   sparkAnalysis: ConfigSparkAnalysis,
+  modmail: ConfigModmail,
+  web: ConfigWeb,
   other: ConfigOther
 });
 export type Config = zod.infer<typeof Config>;

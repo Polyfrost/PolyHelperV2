@@ -1,0 +1,12 @@
+<li class="border-component-border border-t">
+  <a
+    class="hover:bg-component-bg flex items-center justify-between gap-4 p-4 transition-colors"
+    href="/modmail/tickets/<%= ticket.id %>">
+    <div class="flex min-w-0 items-center gap-3">
+      <%- include('./avatar', { name: ticket.people, discordUserId: ticket.discordUserId, className: avatarClassName })
+      %>
+      <span class="text-xs"><%= ticket.people %></span>
+    </div>
+    <small class="text-fg-secondary text-sm"><%= ticket.lastMessage %></small>
+  </a>
+</li>

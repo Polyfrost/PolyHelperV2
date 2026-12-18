@@ -1,0 +1,1 @@
+ALTER TABLE tickets ADD COLUMN hasMessageFromSupport INT NOT NULL DEFAULT 0;

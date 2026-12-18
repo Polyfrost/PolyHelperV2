@@ -1,6 +1,7 @@
 import PolyHelperError from '../private/error.ts';
 import chalk from 'chalk';
 import zod from 'zod';
+import { AxiosError } from 'axios';
 import { DiscordjsError, type HexColorString, type RGBTuple } from 'discord.js';
 import { ErrorEmbed } from '../discord/private/EmbedHelper.ts';
 import { parse } from 'smol-toml';
@@ -68,6 +69,7 @@ export function getErrorString(error: Error): string {
 export function getErrorTypeName(error: ValidErrors): string {
   if (error instanceof PolyHelperError) return 'PolyHelperError';
   else if (error instanceof DiscordjsError) return 'DiscordJsError';
+  else if (error instanceof AxiosError) return 'AxiosError';
   return 'Generic Error';
 }
 

@@ -17,7 +17,7 @@ abstract class BasicDatabaseManager implements Lifecycle {
     this.state = 'starting';
     try {
       if (!this.db.open) this.db = new Database(this.databasePath);
-      this.checkForDatabase();
+      await this.checkForDatabase();
       await this.checkForMigrations();
       this.state = 'running';
     } catch (error) {
@@ -39,24 +39,26 @@ abstract class BasicDatabaseManager implements Lifecycle {
     return Promise.resolve();
   }
 
-  checkForDatabase() {
+  async checkForDatabase(): Promise<void> {
     const metadataTable = this.db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'metadata'")
       .get();
     if (!metadataTable) {
       console.other('I have no database! I am probably new.');
       console.other(`Will set up ${this.databasePath}`);
-      this.initNewDB();
+      await this.initNewDB();
     }
+    return Promise.resolve();
   }
 
-  private initNewDB() {
+  private initNewDB(): Promise<void> {
     this.db.exec(`CREATE TABLE metadata(
         key TEXT PRIMARY KEY,
         value TEXT
     ) STRICT`);
 
     this.insertMetadataEntry<'SchemaVersion'>({ key: 'SchemaVersion', value: '0' });
+    return Promise.resolve();
   }
 
   private async getMigrationFiles(): Promise<Map<number, DatabaseMigrationFile>> {
@@ -78,6 +80,10 @@ abstract class BasicDatabaseManager implements Lifecycle {
       migrations.set(migration.start, migration);
     }
     return migrations;
+  }
+
+  get connection(): Database.Database {
+    return this.db;
   }
 
   getMetadataVersion(): number {

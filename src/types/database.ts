@@ -73,6 +73,7 @@ export const DatabaseTicket = BaseDatabaseItem.extend({
   closedReason: zod.string().nullable(),
   ticketLogsMesageId: zod.string().nullable(),
   hasMessageFromOwner: DatabaseBoolean,
+  hasMessageFromSupport: DatabaseBoolean,
   closed: DatabaseBoolean
 });
 export type DatabaseTicket = zod.infer<typeof DatabaseTicket>;
@@ -85,8 +86,9 @@ export interface TicketSearchFilters extends DatabaseSearchFilters<'OpeningTimes
   pinned?: boolean;
   inactivitySilenced?: boolean;
   hasMessageFromOwner?: boolean;
+  hasMessageFromSupport?: boolean;
   closed?: boolean;
-  autoClose?: boolean;
+  hasAutoClose?: boolean;
   taggedProjectId?: Exclude<DatabaseTicket['taggedProjectId'], null>;
   closedBy?: Exclude<DatabaseTicket['closedBy'], null>;
 }
@@ -109,7 +111,8 @@ export const DatabaseSupportTeam = BaseDatabaseItem.extend({
   name: zod.string(),
   supportRole: zod.string(),
   newTicketPingRole: zod.string(),
-  inactivityTicketPingRole: zod.string()
+  inactivityTicketPingRole: zod.string(),
+  additionalRoles: zod.string().nullable()
 });
 export type DatabaseSupportTeam = zod.infer<typeof DatabaseSupportTeam>;
 

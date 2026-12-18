@@ -4,14 +4,16 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 # <Root>
 
-| Key             | Type     | Description                                                                          |
-| --------------- | -------- | ------------------------------------------------------------------------------------ |
-| `$schema`       | `string` | !IMPORTANT DO NOT TOUCH Config schema format path                                    |
-| `configVersion` | `number` | !IMPORTANT DO NOT TOUCH Config format version number                                 |
-| `discord`       | `object` | Configuration options for discord related stuff                                      |
-| `logger`        | `object` | Configuration options for the logger                                                 |
-| `sparkAnalysis` | `object` | Configuration options for spark profile analysis                                     |
-| `other`         | `object` | Configuration options for misc/other stuff or things that don't have a good location |
+| Key             | Type               | Description                                                                          |
+| --------------- | ------------------ | ------------------------------------------------------------------------------------ |
+| `$schema`       | `string`           | !IMPORTANT DO NOT TOUCH Config schema format path                                    |
+| `configVersion` | `number`           | !IMPORTANT DO NOT TOUCH Config format version number                                 |
+| `discord`       | `object`           | Configuration options for discord related stuff                                      |
+| `logger`        | `object`           | Configuration options for the logger                                                 |
+| `sparkAnalysis` | `object`           | Configuration options for spark profile analysis                                     |
+| `modmail`       | `object OR object` | Configuration options for DM based support tickets                                   |
+| `web`           | `object`           | Staff website for reading and answering modmail tickets                              |
+| `other`         | `object`           | Configuration options for misc/other stuff or things that don't have a good location |
 
 ## discord
 
@@ -36,13 +38,14 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 ### channels
 
-| Key             | Type             | Description                                                         |
-| --------------- | ---------------- | ------------------------------------------------------------------- |
-| `errorLog`      | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `ticketLogs`    | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `botLogs`       | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `sparkAnalysis` | `string OR null` | Discord channel id. If null, an auto-generated channel will be used |
-| `testersChat`   | `string`         | Discord channel id                                                  |
+| Key                 | Type             | Description                                                          |
+| ------------------- | ---------------- | -------------------------------------------------------------------- |
+| `errorLog`          | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `ticketLogs`        | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `botLogs`           | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `sparkAnalysis`     | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
+| `unansweredTickets` | `string OR null` | Discord channel id. If null, the unanswered tickets list is disabled |
+| `testersChat`       | `string`         | Discord channel id                                                   |
 
 ### embeds
 
@@ -81,6 +84,37 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `location` | `string` | Folder where downloaded mod jars are cached |
 | `maxMB`    | `number` | Size limit of the jar cache in megabytes    |
 
+## modmail
+
+| Key                   | Type             | Description                                                                                                                       |
+| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `pingRoleId`          | `string OR null` | Role pinged in the staff thread when a ticket opens. If null, nobody is pinged                                                    |
+| `maxUploadMB`         | `number`         | Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website                          |
+| `attachmentsLocation` | `string`         | Folder where modmail attachments are saved                                                                                        |
+| `attachmentsMaxMB`    | `number`         | Total size of saved attachments. Past it, new Discord attachments stay as Discord links                                           |
+| `polyplus`            | `object`         | Bridge to in-game PolyPlus support chats                                                                                          |
+| `enabled`             | `literal(true)`  | Should modmail run                                                                                                                |
+| `guildId`             | `string`         | Server the staff channel is in                                                                                                    |
+| `channelId`           | `string`         | Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags |
+
+### polyplus
+
+| Key           | Type      | Description                                                          |
+| ------------- | --------- | -------------------------------------------------------------------- |
+| `enabled`     | `boolean` | Should players be able to open tickets from the in-game Support chat |
+| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                  |
+| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                   |
+
+## web
+
+| Key            | Type      | Description                                                                                 |
+| -------------- | --------- | ------------------------------------------------------------------------------------------- |
+| `enabled`      | `boolean` | Should the staff website be served                                                          |
+| `port`         | `number`  | Port the staff website listens on                                                           |
+| `publicUrl`    | `string`  | Public URL of the staff website, without a trailing slash. Used for links and Discord login |
+| `maxUploadMB`  | `number`  | Largest upload for one website reply. Bigger Discord attachments stay as Discord links      |
+| `clientSecret` | `string`  | The Discord application's OAuth2 client secret, used for staff login                        |
+
 ## other
 
 | Key             | Type     | Description                                    |
@@ -98,7 +132,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Thu, 19 Nov 2026 05:08:19 GMT` (`1795064899071`)
+`Sun, 06 Dec 2026 17:05:02 GMT` (`1796576702388`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

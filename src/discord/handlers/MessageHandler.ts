@@ -14,7 +14,11 @@ class MessageHandler {
 
   async onMessage(message: Message) {
     if (message.type === MessageType.ThreadCreated) await this.onThreadCreated(message);
-    if (message.channel.isThread() && !message.author.bot) await this.onTicketMessage(message);
+    if (!message.inGuild()) await this.discord.application.modmail.onDirectMessage(message);
+    if (message.channel.isThread() && !message.author.bot) {
+      await this.onTicketMessage(message);
+      await this.discord.application.modmail.onStaffThreadMessage(message);
+    }
   }
 
   private async onThreadCreated(message: Message) {
@@ -23,18 +27,26 @@ class MessageHandler {
   }
 
   private async onTicketMessage(message: Message) {
-    const ticket = this.discord.application.database.getTicketByThreadId(message.channelId);
-    if (!ticket) return;
-    if (ticket.closed) {
+    const { database } = this.discord.application;
+    const original = database.getTicketByThreadId(message.channelId);
+    if (!original || original.closed) {
       this.staffPingCounts.delete(message.channelId);
       return;
     }
-    const hasMessageFromOwner = ticket.hasMessageFromOwner || message.author.id === ticket.owner;
-    this.discord.application.database.updateTicket({
+    const isOwner = message.author.id === original.owner;
+    const isSupport =
+      !isOwner &&
+      !message.system &&
+      !original.hasMessageFromSupport &&
+      (await original.isStaffMember(message.member).catch(() => false));
+    const ticket = database.getTicketByThreadId(message.channelId);
+    if (!ticket || ticket.closed) return;
+    database.updateTicket({
       ...ticket.toJSON(),
-      lastMessageTimestamp: message.createdTimestamp,
+      lastMessageTimestamp: Math.max(ticket.lastMessageTimestamp ?? 0, message.createdTimestamp),
       inactivityNoticeId: null,
-      hasMessageFromOwner: hasMessageFromOwner ? 1 : 0
+      hasMessageFromOwner: ticket.hasMessageFromOwner || isOwner ? 1 : 0,
+      hasMessageFromSupport: ticket.hasMessageFromSupport || isSupport ? 1 : 0
     });
     await this.onStaffPingCheck(message);
   }

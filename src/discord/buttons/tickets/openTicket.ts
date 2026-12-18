@@ -91,6 +91,19 @@ class OpenTicketButton extends DiscordButton {
         ].join('\n')
       });
       await message.delete();
+      if (panel.supportTeam.additionalRoles.length > 0) {
+        const additionalRolesMessage = await thread.send({
+          content: 'This message is used to add people to the thread without mentioning them. Please ignore it',
+          flags: MessageFlags.SuppressNotifications
+        });
+        await additionalRolesMessage.edit({
+          content: [
+            additionalRolesMessage.content,
+            ...panel.supportTeam.additionalRoles.map((roleId) => `<@&${roleId}>`)
+          ].join('\n')
+        });
+        await additionalRolesMessage.delete();
+      }
 
       if (panel.pingSupportTeamOnOpen) {
         await thread

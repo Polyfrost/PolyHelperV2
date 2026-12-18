@@ -9,6 +9,7 @@ import {
   type Channel,
   type Client,
   DiscordAPIError,
+  type Guild,
   GuildMember,
   InteractionType,
   Message,
@@ -18,18 +19,6 @@ import {
   User
 } from 'discord.js';
 import type { DiscordUser, InteractionWithGuild } from '../types/discord.ts';
-
-// Role IDs whose members should be detected when mentioned
-const TARGET_ROLE_IDS: string[] = [
-  // Support Team
-  '997376364460114001',
-  // Moderator
-  '822070886223052841',
-  // Polyfrost Team
-  '982578079673245726',
-  // Staff
-  '982578911407923231'
-];
 
 export async function getRoles(member: GuildMember): Promise<Role[]> {
   member = await member.fetch();
@@ -41,9 +30,14 @@ export async function hasRole(member: GuildMember, roleId: Role['id']): Promise<
   return userRoles.includes(roleId);
 }
 
-/** Checks if the member holds any of the target roles */
 export function hasAnyTargetRole(member: GuildMember): boolean {
-  return member.roles.cache.hasAny(...TARGET_ROLE_IDS);
+  return member.roles.cache.hasAny(
+    ...[
+      member.client.discordManager.application.config.discord.roles.support,
+      member.client.discordManager.application.config.discord.roles.moderator,
+      member.client.discordManager.application.config.discord.roles.polyfrostTeam
+    ]
+  );
 }
 
 /**
@@ -56,7 +50,6 @@ export async function getMentionsWithRoles(message: Message): Promise<GuildMembe
   for (const user of message.mentions.users.values()) {
     const member =
       message.mentions.members?.get(user.id) ?? (await message.guild?.members.fetch(user.id).catch(() => null));
-
     if (member && hasAnyTargetRole(member)) membersWithRole.push(member);
   }
 
@@ -207,7 +200,27 @@ export async function sendMessageToUser(data: BaseMessageOptions & { user: User 
   try {
     return await data.user.send(data);
   } catch (error) {
-    if (error instanceof DiscordAPIError && error.code === 50007) return null;
+    if (error instanceof DiscordAPIError && (error.code === 50007 || error.code === 50278)) return null;
     throw error;
   }
+}
+
+export async function getFreeThreadSlots(guild: Guild): Promise<number> {
+  const maxActiveThreads = 980;
+  const { threads } = await guild.channels.fetchActiveThreads();
+  return maxActiveThreads - threads.size;
+}
+
+export function getDefaultAvatarIndex(id: User['id']): number {
+  try {
+    return Number((BigInt(id) >> 22n) % 6n);
+  } catch {
+    return 0;
+  }
+}
+
+export function getAvatarURL(type: string, id: User['id'], avatarHash: User['avatar'] = null): string {
+  return avatarHash
+    ? `https://cdn.discordapp.com/${type}/${id}/${avatarHash}?size=4096`
+    : `https://cdn.discordapp.com/embed/avatars/${getDefaultAvatarIndex(id)}.png?size=4096`;
 }

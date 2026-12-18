@@ -1,18 +1,11 @@
+import BaseMetadata from '../../../private/BaseMetadata.ts';
 import EmptyScriptMetadataSchedule from './schedule/EmptyScriptMetadataSchedule.ts';
 import type { ScriptSchedule } from '../../../types/scripts.ts';
 
-class ScriptMetadata {
-  readonly #id: string;
+class ScriptMetadata extends BaseMetadata {
   #enabled: boolean = true;
   #allowOverlap: boolean = false;
   #schedule: ScriptSchedule = new EmptyScriptMetadataSchedule();
-  constructor(idInput: string) {
-    this.#id = idInput;
-  }
-
-  get id(): string {
-    return this.#id;
-  }
 
   setEnabled(enabled: boolean): this {
     this.#enabled = enabled;

@@ -10,11 +10,13 @@ class SupportTeamModifyModal extends DiscordModal {
   );
 
   override async execute(interaction: InteractionWithGuild<ModalMessageModalSubmitInteraction>) {
+    const additionalRolesInput = this.getSelectedRoles(interaction, 'additionalRoles');
     const data: Omit<DatabaseSupportTeam, keyof BaseDatabaseItem> = {
       name: this.getTextInputValue(interaction, 'name', true),
       supportRole: this.getSelectedRole(interaction, 'supportRole', true),
       newTicketPingRole: this.getSelectedRole(interaction, 'newTicketPingRole', true),
-      inactivityTicketPingRole: this.getSelectedRole(interaction, 'inactivityTicketPingRole', true)
+      inactivityTicketPingRole: this.getSelectedRole(interaction, 'inactivityTicketPingRole', true),
+      additionalRoles: additionalRolesInput.length > 0 ? additionalRolesInput.join(';') : null
     };
 
     const [id] = this.getArgs(interaction);

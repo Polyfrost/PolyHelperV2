@@ -16,7 +16,7 @@ class TicketInactivityAlertsScript extends BaseScript {
       closed: false,
       pinned: false,
       inactivitySilenced: false,
-      autoClose: false,
+      hasAutoClose: false,
       sort: 'LastMessageTimestamp',
       sortDirection: 'ASC'
     });

@@ -23,18 +23,6 @@ class ManageSupportTeamsCommand extends DiscordCommand {
     )
     .addSubcommand((option) =>
       option
-        .setName('edit')
-        .setDescription('edit a support team')
-        .addStringOption((option) =>
-          option
-            .setName('support-team-id')
-            .setDescription('the support team id')
-            .setRequired(true)
-            .setAutocomplete(true)
-        )
-    )
-    .addSubcommand((option) =>
-      option
         .setName('remove')
         .setDescription('remove a support team')
         .addStringOption((option) =>
@@ -59,15 +47,6 @@ class ManageSupportTeamsCommand extends DiscordCommand {
     const supportTeam = this.discord.application.database.getSupportTeam(id);
     if (!supportTeam) throw new PolyHelperError('Could not find this support team?');
     await interaction.followUp(supportTeam.toMessageData());
-  }
-
-  async executeEdit(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const id = interaction.options.getString('support-team-id', true);
-    const supportTeam = this.discord.application.database.getSupportTeam(id);
-    if (!supportTeam) return await interaction.followUp({ content: "This support team doesn't exist" });
-    await interaction.showModal(
-      SupportTeamModal(supportTeam).setCustomId(`supportTeamModify:${id}`).setTitle('Editing a support team')
-    );
   }
 
   async executeRemove(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {

@@ -24,6 +24,10 @@ abstract class DiscordCommand extends BasicInteractionData<ChatInputCommandInter
         return this.discord.application.database
           .getTickets({ limit: 25 })
           .map((ticket) => ticket.toAutocompleteOption());
+      case 'close-request-id':
+        return this.discord.application.database
+          .getCloseRequests({ limit: 25 })
+          .map((closeRequest) => closeRequest.toAutocompleteOption());
       case 'closed-ticket-id':
         return this.discord.application.database
           .getTickets({ closed: true, limit: 25 })

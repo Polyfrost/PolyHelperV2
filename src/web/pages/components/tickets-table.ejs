@@ -1,0 +1,12 @@
+<section class="border-component-border bg-page-elevated rounded-xl border" aria-label="<%= title %>">
+  <div class="flex items-center justify-between p-4 text-xl">
+    <span><%= title %></span>
+    <span class="text-fg-secondary"><%= tickets.length %></span>
+  </div>
+  <ul>
+    <% for (const ticket of tickets) { %> <%- include('./ticket-row', { ticket, avatarClassName }) %> <% } %>
+  </ul>
+  <% if (tickets.length === 0) { %>
+  <div class="text-fg-secondary border-component-border border-t px-4 py-8 text-center text-xs"><%= emptyText %></div>
+  <% } %>
+</section>
