@@ -30,32 +30,6 @@ export async function hasRole(member: GuildMember, roleId: Role['id']): Promise<
   return userRoles.includes(roleId);
 }
 
-export function hasAnyTargetRole(member: GuildMember): boolean {
-  return member.roles.cache.hasAny(
-    ...[
-      member.client.discordManager.application.config.discord.roles.support,
-      member.client.discordManager.application.config.discord.roles.moderator,
-      member.client.discordManager.application.config.discord.roles.polyfrostTeam
-    ]
-  );
-}
-
-/**
- * Gets every member mentioned in the message that holds any of the target roles. The member data
- * usually comes straight from the message payload, so no API round trip is needed
- */
-export async function getMentionsWithRoles(message: Message): Promise<GuildMember[]> {
-  const membersWithRole: GuildMember[] = [];
-
-  for (const user of message.mentions.users.values()) {
-    const member =
-      message.mentions.members?.get(user.id) ?? (await message.guild?.members.fetch(user.id).catch(() => null));
-    if (member && hasAnyTargetRole(member)) membersWithRole.push(member);
-  }
-
-  return membersWithRole;
-}
-
 export async function getApplicationOwners(client: Client<true>): Promise<string[]> {
   const app = await client.application.fetch();
   if (app.owner instanceof Team) return app.owner.members.map((member) => member.id);

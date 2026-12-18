@@ -1,13 +1,8 @@
 import { type Message, MessageType } from 'discord.js';
-import { getMentionsWithRoles, hasAnyTargetRole } from '../../utils/discordUtils.ts';
+import { isSupportMember } from '../../utils/discordUtils.ts';
 import type DiscordManager from '../DiscordManager.ts';
 
-/** Amount of target role member pings needed to trigger the alert */
-const STAFF_PING_ALERT_THRESHOLD = 3;
-const STAFF_PING_ALERT_MESSAGE = 'Please do not ping our support team excessively. We are humans with lives too.';
-
 class MessageHandler {
-  /** Running amount of target role member pings across consecutive ticket messages, per thread id */
   private readonly staffPingCounts = new Map<string, number>();
 
   constructor(private readonly discord: DiscordManager) {}
@@ -52,31 +47,23 @@ class MessageHandler {
   }
 
   private async onStaffPingCheck(message: Message) {
-    const mentioned = await getMentionsWithRoles(message);
-
-    // A message without a target role mention resets the counter
-    if (mentioned.length === 0) {
-      this.staffPingCounts.delete(message.channelId);
-      return;
+    let mentionedSupportMembers = 0;
+    for (const user of message.mentions.users.values()) {
+      const member =
+        message.mentions.members?.get(user.id) ?? (await message.guild?.members.fetch(user.id).catch(() => null));
+      if (member && (await isSupportMember(member))) mentionedSupportMembers++;
     }
-
-    // A message sent by a member with one of the target roles also resets the counter
+    if (mentionedSupportMembers === 0) return this.staffPingCounts.delete(message.channelId);
     const author = message.member ?? (await message.guild?.members.fetch(message.author.id).catch(() => null));
-    if (author && hasAnyTargetRole(author)) {
-      this.staffPingCounts.delete(message.channelId);
-      return;
-    }
-
-    const pings = (this.staffPingCounts.get(message.channelId) ?? 0) + mentioned.length;
-    if (pings < STAFF_PING_ALERT_THRESHOLD) {
-      this.staffPingCounts.set(message.channelId, pings);
-      return;
-    }
-
-    // Reset the counter so the alert doesn't fire again on the next message
+    if (author && (await isSupportMember(author))) return this.staffPingCounts.delete(message.channelId);
+    const pings = (this.staffPingCounts.get(message.channelId) ?? 0) + mentionedSupportMembers;
+    if (pings < 3) return this.staffPingCounts.set(message.channelId, pings);
     this.staffPingCounts.set(message.channelId, 0);
     if (message.channel.isSendable()) {
-      await message.reply({ content: STAFF_PING_ALERT_MESSAGE });
+      await message.reply({
+        content:
+          'Please do not ping our support team excessively. We are humans with lives too. We are trying our best]\n-# This is an automated message'
+      });
     }
   }
 }
