@@ -101,6 +101,13 @@ class DiscordManager implements Lifecycle {
       safeListener((message) => this.messageHandler.onMessage(message), this.reportError)
     );
     client.on(
+      Events.MessageUpdate,
+      safeListener(
+        (oldMessage, newMessage) => this.messageHandler.onMessageUpdate(oldMessage, newMessage),
+        this.reportError
+      )
+    );
+    client.on(
       Events.InteractionCreate,
       safeListener((interaction) => this.onInteraction(interaction), this.reportError)
     );

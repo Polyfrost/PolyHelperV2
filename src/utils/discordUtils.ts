@@ -13,6 +13,7 @@ import {
   GuildMember,
   InteractionType,
   Message,
+  MessageFlags,
   Role,
   type SendableChannels,
   Team,
@@ -39,6 +40,18 @@ export async function getApplicationOwners(client: Client<true>): Promise<string
 export async function isApplicationOwner(user: User): Promise<boolean> {
   const adminUsers = await getApplicationOwners(user.client);
   return adminUsers.includes(user.id);
+}
+
+/**
+ * The user who sent a message, or for another bot's command reply (e.g. a tag), the user who ran the command.
+ * Our own command replies return null, since ticket triage commands are not a staff response. Deferred
+ * replies still loading also return null, since the command may still fail.
+ */
+export function getMessageSender(message: Message): User | null {
+  if (!message.author.bot) return message.author;
+  if (message.author.id === message.client.user.id || message.flags.has(MessageFlags.Loading)) return null;
+  const interaction = message.interactionMetadata;
+  return interaction?.type === InteractionType.ApplicationCommand ? interaction.user : null;
 }
 
 export function isDiscordServerOwner(user: User): boolean {

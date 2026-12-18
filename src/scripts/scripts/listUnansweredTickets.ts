@@ -3,6 +3,7 @@ import EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import { PermissionFlagsBits } from 'discord.js';
+import { getMessageSender } from '../../utils/discordUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
@@ -95,8 +96,9 @@ class ListUnansweredTicketsScript extends BaseScript {
     const thread = await ticket.getThread();
     const messages = await thread.messages.fetch({ limit: 100 });
     for (const message of messages.values()) {
-      if (message.author.bot || message.system || message.author.id === ticket.owner) continue;
-      const member = await thread.guild.members.fetch(message.author.id).catch(() => null);
+      const sender = getMessageSender(message);
+      if (!sender || message.system || sender.id === ticket.owner) continue;
+      const member = await thread.guild.members.fetch(sender.id).catch(() => null);
       if (!(await ticket.isStaffMember(member))) continue;
       const current = this.scripts.application.database.getTicket(ticket.id);
       if (current) this.scripts.application.database.updateTicket({ ...current.toJSON(), hasMessageFromSupport: 1 });
