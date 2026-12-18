@@ -41,6 +41,16 @@ export async function isApplicationOwner(user: User): Promise<boolean> {
   return adminUsers.includes(user.id);
 }
 
+/**
+ * The user who sent a message, or for another bot's command reply (e.g. a tag), the user who ran the command.
+ * Our own command replies return null, since ticket triage commands are not a staff response.
+ */
+export function getMessageSender(message: Message): User | null {
+  if (!message.author.bot) return message.author;
+  if (message.author.id === message.client.user.id) return null;
+  return message.interactionMetadata?.user ?? null;
+}
+
 export function isDiscordServerOwner(user: User): boolean {
   if (!user.client.discordManager.isGuildReady()) return false;
   return user.id === user.client.discordManager.guild.ownerId;
