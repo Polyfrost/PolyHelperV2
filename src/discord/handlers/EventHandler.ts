@@ -24,7 +24,6 @@ class EventHandler {
     for (const change of entry.changes) {
       if (change.key === 'name') await this.onTicketRename(ticket, entry, action);
       if (change.key === 'archived' && change.new === true) await this.onTicketArchive(ticket, action);
-      if (change.key === 'archived' && change.new === false) await this.onTicketUnarchive(ticket, action);
     }
   }
 
@@ -38,12 +37,6 @@ class EventHandler {
   private async onTicketArchive(ticket: Ticket, action: TicketAction) {
     if (ticket.closed) return;
     await ticket.close(action);
-  }
-
-  private async onTicketUnarchive(ticket: Ticket, action: TicketAction) {
-    if (!ticket.closed) return;
-    if (!(await ticket.canReopen(action.executor.id))) return await ticket.rearchive(action);
-    await ticket.open(action);
   }
 
   async onGuildMemberAdd(member: GuildMember | PartialGuildMember) {
