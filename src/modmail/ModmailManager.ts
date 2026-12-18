@@ -101,7 +101,7 @@ class ModmailManager {
   }
 
   identityForDiscordUser(user: User): ModmailIdentity {
-    return this.store.ensureIdentity('discord', user.id, user.globalName ?? user.username);
+    return this.store.ensureIdentity('discord', user.id, `@${user.username}`);
   }
 
   staffIdentityForDiscordUser(user: User): ModmailIdentity {
@@ -440,7 +440,7 @@ class ModmailManager {
       const notified = await this.deliverNotice(
         { ...identity, platform: 'discord' },
         'Added to a support ticket',
-        `${executor.globalName ?? executor.username} added you to a support ticket. Messages you send here go to it.`
+        `@${executor.username} added you to a support ticket. Messages you send here go to it.`
       ).catch(() => false);
       const thread = await this.getThread(ticket);
       await thread.send({
