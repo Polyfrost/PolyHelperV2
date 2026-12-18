@@ -5,7 +5,7 @@ import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import prettyMilliseconds from 'pretty-ms';
 import { SnowflakeUtil } from 'discord.js';
 import { TicketInactivityCloseDelay, TicketInactivityCloseWarning } from '../../private/constants.ts';
-import { getFreeThreadSlots, isSupportMember, sendMessageToUser } from '../../utils/discordUtils.ts';
+import { getFreeThreadSlots, getMessageSender, isSupportMember, sendMessageToUser } from '../../utils/discordUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
@@ -33,10 +33,11 @@ class CloseInactiveTicketsScript extends BaseScript {
   private async isWaitingOnUser(ticket: Ticket, noticeTimestamp: number): Promise<boolean> {
     const thread = await ticket.getThread();
     const messages = await thread.messages.fetch({ limit: 100 });
-    const lastMessage = messages.find((message) => !message.author.bot && !message.system);
-    if (!lastMessage || lastMessage.createdTimestamp > noticeTimestamp) return false;
-    if (lastMessage.author.id === ticket.owner) return false;
-    const member = await thread.guild.members.fetch(lastMessage.author.id).catch(() => null);
+    const lastMessage = messages.find((message) => !message.system && getMessageSender(message));
+    const sender = lastMessage && getMessageSender(lastMessage);
+    if (!lastMessage || !sender || lastMessage.createdTimestamp > noticeTimestamp) return false;
+    if (sender.id === ticket.owner) return false;
+    const member = await thread.guild.members.fetch(sender.id).catch(() => null);
     return await isSupportMember(member);
   }
 

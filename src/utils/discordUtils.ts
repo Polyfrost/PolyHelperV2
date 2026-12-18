@@ -48,7 +48,8 @@ export async function isApplicationOwner(user: User): Promise<boolean> {
 export function getMessageSender(message: Message): User | null {
   if (!message.author.bot) return message.author;
   if (message.author.id === message.client.user.id) return null;
-  return message.interactionMetadata?.user ?? null;
+  const interaction = message.interactionMetadata;
+  return interaction?.type === InteractionType.ApplicationCommand ? interaction.user : null;
 }
 
 export function isDiscordServerOwner(user: User): boolean {
