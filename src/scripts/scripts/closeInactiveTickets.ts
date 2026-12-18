@@ -5,7 +5,7 @@ import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
 import prettyMilliseconds from 'pretty-ms';
 import { SnowflakeUtil } from 'discord.js';
 import { TicketInactivityCloseDelay, TicketInactivityCloseWarning } from '../../private/constants.ts';
-import { getFreeThreadSlots, getMessageSender, isSupportMember, sendMessageToUser } from '../../utils/discordUtils.ts';
+import { getFreeThreadSlots, getMessageSender, sendMessageToUser } from '../../utils/discordUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
 
@@ -38,7 +38,7 @@ class CloseInactiveTicketsScript extends BaseScript {
     if (!lastMessage || !sender || lastMessage.createdTimestamp > noticeTimestamp) return false;
     if (sender.id === ticket.owner) return false;
     const member = await thread.guild.members.fetch(sender.id).catch(() => null);
-    return await isSupportMember(member);
+    return await ticket.isStaffMember(member);
   }
 
   override async execute(signal: AbortSignal) {
