@@ -1,4 +1,4 @@
-import { type Message, MessageType, type User } from 'discord.js';
+import { type Message, MessageFlags, MessageType, type PartialMessage, type User } from 'discord.js';
 import { getMessageSender, isSupportMember } from '../../utils/discordUtils.ts';
 import type DiscordManager from '../DiscordManager.ts';
 
@@ -14,6 +14,12 @@ class MessageHandler {
     const sender = getMessageSender(message);
     if (sender) await this.onTicketMessage(message, sender);
     if (!message.author.bot) await this.discord.application.modmail.onStaffThreadMessage(message);
+  }
+
+  /** A deferred command reply only counts once it stops loading. */
+  async onMessageUpdate(oldMessage: Message | PartialMessage, newMessage: Message) {
+    if (!oldMessage.flags.has(MessageFlags.Loading) || newMessage.flags.has(MessageFlags.Loading)) return;
+    await this.onMessage(newMessage);
   }
 
   private async onThreadCreated(message: Message) {
