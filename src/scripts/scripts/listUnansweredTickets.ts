@@ -2,7 +2,7 @@ import BaseScript from '../private/BaseScript.ts';
 import EmbedHelper from '../../discord/private/EmbedHelper.ts';
 import IntervalScriptMetadataSchedule from '../private/metadata/schedule/IntervalScriptMetadataSchedule.ts';
 import ScriptMetadata from '../private/metadata/ScriptMetadata.ts';
-import { PermissionFlagsBits } from 'discord.js';
+import { ActionRowBuilder, type BaseMessageOptions, ButtonBuilder, ButtonStyle, PermissionFlagsBits } from 'discord.js';
 import { getMessageSender } from '../../utils/discordUtils.ts';
 import { toError } from '../../utils/miscUtils.ts';
 import type Ticket from '../../database/private/Ticket.ts';
@@ -75,20 +75,29 @@ class ListUnansweredTicketsScript extends BaseScript {
     );
 
     const channel = await discord.getChannel('unansweredTickets');
-    const existing = [
-      ...(await channel.messages.fetch({ limit: 100 }))
-        .filter(
-          (message) => message.author.id === channel.client.user.id && message.embeds[0]?.title?.startsWith(Title)
-        )
-        .values()
-    ].sort((a, b) => a.createdTimestamp - b.createdTimestamp);
-
+    const existing = (await channel.messages.fetch({ limit: 100 }))
+      .filter((message) => message.author.id === channel.client.user.id && message.embeds[0]?.title?.startsWith(Title))
+      .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+    const firstMessage = existing.first();
     for (const [index, embed] of embeds.entries()) {
-      const message = existing[index];
-      if (message) await message.edit({ content: '', embeds: [embed] });
-      else await channel.send({ embeds: [embed] });
+      const message = existing.at(index);
+      const isLast = index === embeds.length - 1;
+      const messageOptions: BaseMessageOptions = {
+        content: '',
+        embeds: [embed],
+        components:
+          isLast && firstMessage
+            ? [
+                new ActionRowBuilder<ButtonBuilder>().addComponents(
+                  new ButtonBuilder().setLabel('Jump To Top').setURL(firstMessage.url).setStyle(ButtonStyle.Link)
+                )
+              ]
+            : []
+      };
+      if (message) await message.edit(messageOptions);
+      else await channel.send(messageOptions);
     }
-    for (const message of existing.slice(embeds.length)) await message.delete();
+    for (const message of [...existing.values()].slice(embeds.length)) await message.delete();
   }
 
   private async hasSupportInHistory(ticket: Ticket): Promise<boolean> {
