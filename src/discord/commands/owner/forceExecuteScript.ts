@@ -4,7 +4,7 @@ import EmbedHelper, { SuccessEmbed } from '../../private/EmbedHelper.ts';
 import PolyHelperError from '../../../private/error.ts';
 import prettyMilliseconds from 'pretty-ms';
 import { InteractionPermission, type InteractionWithGuild } from '../../../types/discord.ts';
-import type { ChatInputCommandInteraction } from 'discord.js';
+import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 
 class ForceExecuteScriptCommand extends DiscordCommand {
   override readonly metadata = new DiscordCommandMetadata()
@@ -28,7 +28,8 @@ class ForceExecuteScriptCommand extends DiscordCommand {
         new SuccessEmbed()
           .setDescription(`Finished executing \`${script.metadata.id}\` script`)
           .addFields({ name: 'Duration', value: `${duration.toFixed(2)}ms (${prettyMilliseconds(duration)})` })
-      ]
+      ],
+      flags: this.shouldEphemeral(interaction) ? MessageFlags.Ephemeral : undefined
     });
   }
 }
