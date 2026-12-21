@@ -17,13 +17,14 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 ## discord
 
-| Key        | Type     | Description                                                                                                           |
-| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `token`    | `string` | The Discord bot token used to authenticate                                                                            |
-| `serverId` | `string` | The Discord server (guild) ID                                                                                         |
-| `roles`    | `object` | Configuration options the discord roles                                                                               |
-| `channels` | `object` | Configuration options the discord channels                                                                            |
-| `embeds`   | `object` | Configuration options for embeds. Note that embeds aren't normally used in this project but the colors are used still |
+| Key          | Type     | Description                                                                                                           |
+| ------------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
+| `token`      | `string` | The Discord bot token used to authenticate                                                                            |
+| `serverId`   | `string` | The Discord server (guild) ID                                                                                         |
+| `roles`      | `object` | Configuration options the discord roles                                                                               |
+| `channels`   | `object` | Configuration options the discord channels                                                                            |
+| `categories` | `object` | Configuration options the discord channels                                                                            |
+| `embeds`     | `object` | Configuration options for embeds. Note that embeds aren't normally used in this project but the colors are used still |
 
 ### roles
 
@@ -33,8 +34,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `moderator`        | `string` | Discord role id |
 | `support`          | `string` | Discord role id |
 | `superContributor` | `string` | Discord role id |
-| `devAccess`        | `string` | Discord role id |
-| `testerPing`       | `string` | Discord role id |
+| `betaTesterPing`   | `string` | Discord role id |
 
 ### channels
 
@@ -45,7 +45,12 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 | `botLogs`           | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
 | `sparkAnalysis`     | `string OR null` | Discord channel id. If null, an auto-generated channel will be used  |
 | `unansweredTickets` | `string OR null` | Discord channel id. If null, the unanswered tickets list is disabled |
-| `testersChat`       | `string`         | Discord channel id                                                   |
+
+### categories
+
+| Key           | Type     | Description               |
+| ------------- | -------- | ------------------------- |
+| `betaTesters` | `string` | Beta Tester's category id |
 
 ### embeds
 
@@ -132,7 +137,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Sun, 06 Dec 2026 17:05:02 GMT` (`1796576702388`)
+`Mon, 21 Dec 2026 23:41:43 GMT` (`1797896503539`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

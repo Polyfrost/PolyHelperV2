@@ -21,10 +21,9 @@
             "moderator": { "type": "string", "description": "Discord role id" },
             "support": { "type": "string", "description": "Discord role id" },
             "superContributor": { "type": "string", "description": "Discord role id" },
-            "devAccess": { "type": "string", "description": "Discord role id" },
-            "testerPing": { "type": "string", "description": "Discord role id" }
+            "betaTesterPing": { "type": "string", "description": "Discord role id" }
           },
-          "required": ["polyfrostTeam", "moderator", "support", "superContributor", "devAccess", "testerPing"],
+          "required": ["polyfrostTeam", "moderator", "support", "superContributor", "betaTesterPing"],
           "additionalProperties": false,
           "description": "Configuration options the discord roles"
         },
@@ -50,10 +49,16 @@
             "unansweredTickets": {
               "anyOf": [{ "type": "string", "description": "Discord channel id" }, { "type": "null" }],
               "description": "Discord channel id. If null, the unanswered tickets list is disabled"
-            },
-            "testersChat": { "type": "string", "description": "Discord channel id" }
+            }
           },
-          "required": ["errorLog", "ticketLogs", "botLogs", "sparkAnalysis", "unansweredTickets", "testersChat"],
+          "required": ["errorLog", "ticketLogs", "botLogs", "sparkAnalysis", "unansweredTickets"],
+          "additionalProperties": false,
+          "description": "Configuration options the discord channels"
+        },
+        "categories": {
+          "type": "object",
+          "properties": { "betaTesters": { "type": "string", "description": "Beta Tester's category id" } },
+          "required": ["betaTesters"],
           "additionalProperties": false,
           "description": "Configuration options the discord channels"
         },
@@ -73,7 +78,7 @@
           "description": "Configuration options for embeds. Note that embeds aren't normally used in this project but the colors are used still"
         }
       },
-      "required": ["token", "serverId", "roles", "channels", "embeds"],
+      "required": ["token", "serverId", "roles", "channels", "categories", "embeds"],
       "additionalProperties": false,
       "description": "Configuration options for discord related stuff"
     },

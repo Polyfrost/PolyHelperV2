@@ -1,24 +1,25 @@
 {
   "$schema": "./docs/config.schema.json",
-  "configVersion": 9,
+  "configVersion": 10,
   "discord": {
-    "token": "DICORD_TOKEN",
+    "token": "DISCORD_TOKEN",
     "serverId": "DISCORD_SERVER_ID",
     "roles": {
       "polyfrostTeam": "DISCORD_ROLE_ID",
       "moderator": "DISCORD_ROLE_ID",
       "support": "DISCORD_ROLE_ID",
       "superContributor": "DISCORD_ROLE_ID",
-      "devAccess": "DISCORD_ROLE_ID",
-      "testerPing": "DISCORD_ROLE_ID"
+      "betaTesterPing": "DISCORD_ROLE_ID"
     },
     "channels": {
       "errorLog": null,
       "ticketLogs": null,
       "botLogs": null,
       "sparkAnalysis": null,
-      "unansweredTickets": null,
-      "testersChat": "DISCORD_CHANNEL_ID"
+      "unansweredTickets": null
+    },
+    "categories": {
+      "betaTesters": "BETA_TESTERS_CATEGORY_ID"
     },
     "embeds": {
       "colors": {

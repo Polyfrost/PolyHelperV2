@@ -59,8 +59,7 @@ export const ConfigDiscordRoles = zod
     moderator: ConfigDiscordRoleId,
     support: ConfigDiscordRoleId,
     superContributor: ConfigDiscordRoleId,
-    devAccess: ConfigDiscordRoleId,
-    testerPing: ConfigDiscordRoleId
+    betaTesterPing: ConfigDiscordRoleId
   })
   .meta({ description: 'Configuration options the discord roles' });
 export const ConfigDiscordChannels = zod
@@ -71,9 +70,11 @@ export const ConfigDiscordChannels = zod
     sparkAnalysis: ConfigDiscordChannelIdGenerate,
     unansweredTickets: ConfigDiscordChannelId.nullable().meta({
       description: 'Discord channel id. If null, the unanswered tickets list is disabled'
-    }),
-    testersChat: ConfigDiscordChannelId
+    })
   })
+  .meta({ description: 'Configuration options the discord channels' });
+export const ConfigDiscordCategories = zod
+  .object({ betaTesters: zod.string().meta({ description: "Beta Tester's category id" }) })
   .meta({ description: 'Configuration options the discord channels' });
 export const ConfigDiscord = zod
   .object({
@@ -81,6 +82,7 @@ export const ConfigDiscord = zod
     serverId: zod.string().meta({ description: 'The Discord server (guild) ID' }),
     roles: ConfigDiscordRoles,
     channels: ConfigDiscordChannels,
+    categories: ConfigDiscordCategories,
     embeds: ConfigDiscordEmbeds
   })
   .meta({ description: 'Configuration options for discord related stuff' });

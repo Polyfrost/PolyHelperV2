@@ -3,8 +3,8 @@ import DiscordCommandMetadata from '../../private/interactions/commands/DiscordC
 import EmbedHelper, { SuccessEmbed } from '../../private/EmbedHelper.ts';
 import PolyHelperError from '../../../private/error.ts';
 import prettyMilliseconds from 'pretty-ms';
+import { type ChatInputCommandInteraction, MessageFlags } from 'discord.js';
 import { InteractionPermission, type InteractionWithGuild } from '../../../types/discord.ts';
-import { MessageFlags, type ChatInputCommandInteraction } from 'discord.js';
 
 class ForceExecuteScriptCommand extends DiscordCommand {
   override readonly metadata = new DiscordCommandMetadata()
