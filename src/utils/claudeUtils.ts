@@ -6,6 +6,7 @@ import type { AgentOptions, AgentResult, ClientTool, CompletionOptions, ModelPri
 
 const modelPricing: Record<string, ModelPricing> = {
   'claude-sonnet-5-5': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 },
+  'claude-sonnet-5-6': { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.2 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 }
 };
 
