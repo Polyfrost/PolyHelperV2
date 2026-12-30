@@ -104,11 +104,11 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 ### polyplus
 
-| Key           | Type      | Description                                                          |
-| ------------- | --------- | -------------------------------------------------------------------- |
-| `enabled`     | `boolean` | Should players be able to open tickets from the in-game Support chat |
-| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                  |
-| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                   |
+| Key           | Type      | Description                                                              |
+| ------------- | --------- | ------------------------------------------------------------------------ |
+| `enabled`     | `boolean` | Should messages from the in-game Support chat be relayed to open tickets |
+| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                      |
+| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                       |
 
 ## web
 
@@ -137,7 +137,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Mon, 21 Dec 2026 23:41:43 GMT` (`1797896503539`)
+`Wed, 30 Dec 2026 16:26:32 GMT` (`1798647992946`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

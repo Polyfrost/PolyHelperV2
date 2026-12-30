@@ -6,12 +6,9 @@ import {
   type AnyThreadChannel,
   type Attachment,
   type AttachmentPayload,
-  ChannelType,
   DiscordAPIError,
-  type ForumChannel,
   type Message,
   RESTJSONErrorCodes,
-  ThreadAutoArchiveDuration,
   type User
 } from 'discord.js';
 import { Readable } from 'node:stream';
@@ -37,6 +34,10 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 const ModmailNotePrefix = '//';
 const DiscordMessageLimit = 2000;
+const SupportRedirects: Record<ModmailPlatform, string> = {
+  discord: 'For support, please message **Polyfrost Support** (<@1582033854523244720>).',
+  minecraft: 'For support, please message the Polyfrost Support bot on Discord.'
+};
 const UnsupportedMessageReply =
   'Only text and files can be sent. Forwards, stickers and polls are not supported. Nothing was sent.';
 
@@ -54,7 +55,6 @@ function chunkKey(key: string, index: number): string {
 class ModmailManager {
   readonly store: ModmailStore;
   readonly polyplus: PolyPlusBridge;
-  private readonly opening = new Map<string, Promise<ModmailTicket>>();
   private readonly queues = new Map<string, Promise<unknown>>();
   private savedBytes?: number;
   constructor(readonly application: Application) {
@@ -78,15 +78,6 @@ class ModmailManager {
     const { discord } = this.application;
     if (!discord.isClientOnline()) throw new PolyHelperError("The discord bot isn't online");
     return discord.client;
-  }
-
-  async getStaffChannel(): Promise<ForumChannel> {
-    if (!this.config.enabled) throw new PolyHelperError('Modmail is disabled');
-    const channel = await this.client.channels.fetch(this.config.channelId);
-    if (channel?.type !== ChannelType.GuildForum) {
-      throw new PolyHelperError('modmail.channelId must be a forum channel');
-    }
-    return channel;
   }
 
   async getThread(ticket: ModmailTicket): Promise<AnyThreadChannel> {
@@ -134,10 +125,6 @@ class ModmailManager {
     return join(this.config.attachmentsLocation, id);
   }
 
-  ticketUrl(ticket: ModmailTicket): string | null {
-    return this.webConfig.enabled ? `${this.webConfig.publicUrl}/modmail/tickets/${ticket.id}` : null;
-  }
-
   private inOrder<T>(key: string, task: () => Promise<T>): Promise<T> {
     const next = (this.queues.get(key) ?? Promise.resolve()).then(task);
     const tail = next.catch(() => undefined);
@@ -156,20 +143,20 @@ class ModmailManager {
     });
   }
 
+  /** Runs `task` on the identity's open ticket. Returns false if there is none. */
   private async onSenderTicket(
     identity: ModmailIdentity,
-    platform: ModmailPlatform,
-    discordUser: User | undefined,
-    task: (ticket: ModmailTicket, opened: boolean) => Promise<void>
-  ) {
+    task: (ticket: ModmailTicket) => Promise<void>
+  ): Promise<boolean> {
     for (;;) {
-      const { ticket, opened } = await this.ticketFor(identity, platform, discordUser);
+      const ticket = this.store.getOpenTicketFor(identity.id);
+      if (!ticket) return false;
       const handled = await this.onTicket(ticket.id, async (current) => {
         if (this.store.getOpenTicketFor(identity.id)?.id !== current.id) return false;
-        await task(current, opened);
+        await task(current);
         return true;
       });
-      if (handled) return;
+      if (handled) return true;
     }
   }
 
@@ -184,36 +171,24 @@ class ModmailManager {
       await message.reply({ embeds: [blacklist.toUserEmbed()] });
       return;
     }
-    if (isUnsupportedMessage(message)) {
-      await message.reply(UnsupportedMessageReply).catch(() => null);
-      return;
-    }
 
     try {
       const identity = this.identityForDiscordUser(message.author);
-      await this.onSenderTicket(identity, 'discord', message.author, async (ticket, opened) => {
-        if (opened) {
-          await message
-            .reply({
-              embeds: [
-                new EmbedHelper()
-                  .setTitle('Support ticket opened')
-                  .setDescription(
-                    'Our support team will answer here. Send any logs, screenshots or videos in this chat.'
-                  )
-              ]
-            })
-            .catch((error: unknown) => this.application.logError(toError(error)));
+      const handled = await this.onSenderTicket(identity, async (ticket) => {
+        if (isUnsupportedMessage(message)) {
+          await message.reply(UnsupportedMessageReply).catch(() => null);
+          return;
         }
         const attachments = await this.saveDiscordAttachments(message);
         this.store.setParticipant(ticket.id, identity.id, 'discord');
         await this.relayFromUser(ticket, identity, 'discord', message.content, attachments);
+        await message.react('✅').catch(() => null);
       });
+      if (!handled) await message.reply(SupportRedirects.discord);
     } catch (error) {
       await message.reply('Could not reach the support team. Please send this again later.').catch(() => null);
       throw error;
     }
-    await message.react('✅').catch(() => null);
   }
 
   async onStaffThreadMessage(message: Message) {
@@ -276,71 +251,11 @@ class ModmailManager {
 
     // Support groups only hold their owner and the Support account, so the sender is always the group's owner.
     this.store.setAccountChannel('minecraft', message.sender_uuid, groupId);
-    await this.onSenderTicket(identity, 'minecraft', undefined, async (ticket, opened) => {
-      if (opened) {
-        await this.polyplus
-          .send(groupId, 'Support ticket opened. Our support team will answer here.')
-          .catch(() => null);
-      }
+    const handled = await this.onSenderTicket(identity, async (ticket) => {
       this.store.setParticipant(ticket.id, identity.id, 'minecraft');
       await this.relayFromUser(ticket, identity, 'minecraft', message.content, [], message.id);
     });
-  }
-
-  /** The identity's open ticket, or a new one. Concurrent calls for one identity share the same new ticket. */
-  async ticketFor(
-    identity: ModmailIdentity,
-    platform: ModmailPlatform,
-    discordUser?: User
-  ): Promise<{ ticket: ModmailTicket; opened: boolean }> {
-    const existing = this.store.getOpenTicketFor(identity.id);
-    if (existing) return { ticket: existing, opened: false };
-    const pending = this.opening.get(identity.id);
-    if (pending) return { ticket: await pending, opened: false };
-    const opening = this.openTicket(identity, platform, discordUser).finally(() => this.opening.delete(identity.id));
-    this.opening.set(identity.id, opening);
-    return { ticket: await opening, opened: true };
-  }
-
-  private async openTicket(
-    identity: ModmailIdentity,
-    platform: ModmailPlatform,
-    discordUser?: User
-  ): Promise<ModmailTicket> {
-    const channel = await this.getStaffChannel();
-    const accounts = this.store
-      .getAccounts(identity.id)
-      .map((account) => `${account.platform}: \`${account.name}\` (\`${account.externalId}\`)`);
-    const thread = await channel.threads.create({
-      name: `ticket-${identity.name}`.slice(0, 100),
-      autoArchiveDuration: ThreadAutoArchiveDuration.OneDay,
-      message: {
-        content: [
-          this.config.pingRoleId ? `<@&${this.config.pingRoleId}>` : null,
-          `New ticket from **${identity.name}**${discordUser ? ` (${discordUser})` : ''}`,
-          ...accounts
-        ]
-          .filter((line) => line !== null)
-          .join('\n'),
-        allowedMentions: { roles: this.config.pingRoleId ? [this.config.pingRoleId] : [] }
-      },
-      reason: `Modmail ticket for ${identity.name}`
-    });
-    const ticket = this.store.insertTicket(thread.id, identity.id, platform);
-    const webUrl = this.ticketUrl(ticket);
-    await thread
-      .send({
-        content: [
-          webUrl ? `Web: <${webUrl}>` : null,
-          `Messages here go to the user. Start a message with \`${ModmailNotePrefix}\` to keep it internal.`
-        ]
-          .filter((line) => line !== null)
-          .join('\n'),
-        allowedMentions: { parse: [] }
-      })
-      // The ticket row already exists, so throwing here would drop the user's first message.
-      .catch((error: unknown) => this.application.logError(toError(error)));
-    return ticket;
+    if (!handled) await this.polyplus.send(groupId, SupportRedirects.minecraft).catch(() => null);
   }
 
   async relayFromUser(
@@ -416,7 +331,7 @@ class ModmailManager {
         await this.deliverNotice(
           participant,
           'Ticket closed',
-          `This support ticket was closed. Reason: ${reason}\nSend another message to open a new one.`
+          `This support ticket was closed. Reason: ${reason}\n${SupportRedirects[participant.platform]}`
         ).catch(() => false);
       }
       const thread = await this.getThread(ticket);
@@ -433,7 +348,7 @@ class ModmailManager {
       if (ticket.closed) throw new PolyHelperError('This ticket is closed');
       const identity = this.identityForDiscordUser(user);
       const other = this.store.getOpenTicketFor(identity.id);
-      if (this.opening.has(identity.id) || (other && other.id !== ticket.id)) {
+      if (other && other.id !== ticket.id) {
         throw new PolyHelperError(`${user} is already in another open ticket`);
       }
       this.store.setParticipant(ticket.id, identity.id, 'discord');
@@ -474,10 +389,6 @@ class ModmailManager {
       const identity = this.identityForDiscordUser(user);
       const replaced = this.store.getAccounts(identity.id).find((acc) => acc.platform === 'minecraft')?.externalId;
       const link = async () => {
-        const existing = this.store.getAccount('minecraft', uuid);
-        if (this.opening.has(identity.id) || (existing && this.opening.has(existing.identityId))) {
-          throw new PolyHelperError('A ticket is still opening. Try again in a moment');
-        }
         this.store.linkAccount(identity.id, 'minecraft', uuid, profile.name);
         return { uuid, name: profile.name };
       };

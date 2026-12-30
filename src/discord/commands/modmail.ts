@@ -34,12 +34,6 @@ class ModmailCommand extends DiscordCommand {
     )
     .addSubcommand((subcommand) =>
       subcommand
-        .setName('open')
-        .setDescription('Open a modmail ticket with a Discord user')
-        .addUserOption((option) => option.setName('user').setDescription('The user to contact').setRequired(true))
-    )
-    .addSubcommand((subcommand) =>
-      subcommand
         .setName('link')
         .setDescription('Link a Minecraft account to a Discord user, so both are one person in tickets')
         .addUserOption((option) => option.setName('user').setDescription('The Discord user').setRequired(true))
@@ -83,15 +77,6 @@ class ModmailCommand extends DiscordCommand {
       interaction.user
     );
     await interaction.followUp({ content: 'Removed.' });
-  }
-
-  async executeOpen(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const { modmail } = this.discord.application;
-    if (!modmail.enabled) throw new PolyHelperError('Modmail is disabled');
-    const user = interaction.options.getUser('user', true);
-    const { ticket, opened } = await modmail.ticketFor(modmail.identityForDiscordUser(user), 'discord', user);
-    if (!opened) return await interaction.followUp({ content: `They already have a ticket: <#${ticket.threadId}>` });
-    await interaction.followUp({ content: `Opened <#${ticket.threadId}>. Messages there are sent to ${user}.` });
   }
 
   async executeLink(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {

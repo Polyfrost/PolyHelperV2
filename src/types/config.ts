@@ -137,7 +137,7 @@ export const ConfigModmailPolyPlus = zod
   .object({
     enabled: zod
       .boolean()
-      .meta({ description: 'Should players be able to open tickets from the in-game Support chat' }),
+      .meta({ description: 'Should messages from the in-game Support chat be relayed to open tickets' }),
     apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
     bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
   })
