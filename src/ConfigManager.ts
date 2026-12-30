@@ -21,6 +21,11 @@ class ConfigManager extends BasicConfigManager<Config> {
       'discord.roles.testerPing': { key: 'discord.roles.betaTesterPing', change: ConfigChangeType.Move },
       'discord.roles.devAccess': { change: ConfigChangeType.Delete },
       'discord.channels.testersChat': { change: ConfigChangeType.Delete }
+    },
+    11: {
+      'modmail.polyplus': { change: ConfigChangeType.Delete },
+      'modmail.channelId': { change: ConfigChangeType.Delete },
+      'modmail.pingRoleId': { change: ConfigChangeType.Delete }
     }
   };
 

@@ -32,15 +32,6 @@ class ModmailCommand extends DiscordCommand {
         .setDescription('Remove a Discord user from this modmail ticket')
         .addUserOption((option) => option.setName('user').setDescription('The user to remove').setRequired(true))
     )
-    .addSubcommand((subcommand) =>
-      subcommand
-        .setName('link')
-        .setDescription('Link a Minecraft account to a Discord user, so both are one person in tickets')
-        .addUserOption((option) => option.setName('user').setDescription('The Discord user').setRequired(true))
-        .addStringOption((option) =>
-          option.setName('minecraft').setDescription('Their Minecraft username').setRequired(true)
-        )
-    )
     .setResponse(InteractionResponse.Ephemeral)
     .setPermission(InteractionPermission.Support)
     .setFlags(InteractionFlag.ModmailFlag);
@@ -77,15 +68,6 @@ class ModmailCommand extends DiscordCommand {
       interaction.user
     );
     await interaction.followUp({ content: 'Removed.' });
-  }
-
-  async executeLink(interaction: InteractionWithGuild<ChatInputCommandInteraction>) {
-    const user = interaction.options.getUser('user', true);
-    const { name, uuid } = await this.discord.application.modmail.linkMinecraft(
-      user,
-      interaction.options.getString('minecraft', true)
-    );
-    await interaction.followUp({ content: `Linked ${user} to Minecraft \`${name}\` (\`${uuid}\`).` });
   }
 
   override execute(): Promise<any> {

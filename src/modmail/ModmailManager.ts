@@ -1,7 +1,6 @@
 import EmbedHelper from '../discord/private/EmbedHelper.ts';
 import ModmailStore from './ModmailStore.ts';
 import PolyHelperError from '../private/error.ts';
-import PolyPlusBridge from './PolyPlusBridge.ts';
 import {
   type AnyThreadChannel,
   type Attachment,
@@ -12,13 +11,12 @@ import {
   type User
 } from 'discord.js';
 import { Readable } from 'node:stream';
-import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { getUserDisplayName, isSupportMember } from '../utils/discordUtils.ts';
 import { join } from 'node:path';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { pipeline } from 'node:stream/promises';
-import { splitMessage, toDashedUuid } from '../utils/stringUtils.ts';
+import { splitMessage } from '../utils/stringUtils.ts';
 import { toError } from '../utils/miscUtils.ts';
 import type Application from '../Application.ts';
 import type {
@@ -27,17 +25,13 @@ import type {
   ModmailParticipant,
   ModmailPlatform,
   ModmailTicket,
-  PolyPlusSupportMessage,
   SavedAttachment
 } from '../types/modmail.ts';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 const ModmailNotePrefix = '//';
 const DiscordMessageLimit = 2000;
-const SupportRedirects: Record<ModmailPlatform, string> = {
-  discord: 'For support, please message **Polyfrost Support** (<@1582033854523244720>).',
-  minecraft: 'For support, please message the Polyfrost Support bot on Discord.'
-};
+const SupportRedirect = 'For support, please message **Polyfrost Support** (<@1582033854523244720>).';
 const UnsupportedMessageReply =
   'Only text and files can be sent. Forwards, stickers and polls are not supported. Nothing was sent.';
 
@@ -47,19 +41,12 @@ const isUnsupportedMessage = (message: Message) =>
   message.stickers.size > 0 ||
   Boolean(message.poll);
 
-/** The first chunk keeps `key`; later ones get a UUID derived from it, since the backend only takes UUID keys. */
-function chunkKey(key: string, index: number): string {
-  return index === 0 ? key : toDashedUuid(createHash('sha1').update(`${key}:${index}`).digest('hex'));
-}
-
 class ModmailManager {
   readonly store: ModmailStore;
-  readonly polyplus: PolyPlusBridge;
   private readonly queues = new Map<string, Promise<unknown>>();
   private savedBytes?: number;
   constructor(readonly application: Application) {
     this.store = new ModmailStore(() => application.database.connection);
-    this.polyplus = new PolyPlusBridge(application);
   }
 
   get config() {
@@ -181,10 +168,10 @@ class ModmailManager {
         }
         const attachments = await this.saveDiscordAttachments(message);
         this.store.setParticipant(ticket.id, identity.id, 'discord');
-        await this.relayFromUser(ticket, identity, 'discord', message.content, attachments);
+        await this.relayFromUser(ticket, identity, message.content, attachments);
         await message.react('✅').catch(() => null);
       });
-      if (!handled) await message.reply(SupportRedirects.discord);
+      if (!handled) await message.reply(SupportRedirect);
     } catch (error) {
       await message.reply('Could not reach the support team. Please send this again later.').catch(() => null);
       throw error;
@@ -227,59 +214,19 @@ class ModmailManager {
     await message.react(delivered ? '✅' : '❌').catch(() => null);
   }
 
-  onPolyPlusMessage(message: PolyPlusSupportMessage): Promise<void> {
-    return this.inOrder(`minecraft:${message.sender_uuid}`, () => this.handlePolyPlusMessage(message));
-  }
-
-  private async handlePolyPlusMessage(message: PolyPlusSupportMessage) {
-    if (!this.enabled || this.store.getPolyPlusMessage(message.id)?.relayed) return;
-    const groupId = String(message.group_id);
-    const identity = this.store.ensureIdentity(
-      'minecraft',
-      message.sender_uuid,
-      message.sender_username ?? message.sender_uuid
-    );
-    const discordId = this.store.getAccounts(identity.id).find((acc) => acc.platform === 'discord')?.externalId;
-    const blacklist =
-      discordId === undefined ? null : this.application.database.getTicketBlacklistUserByUser(discordId);
-    if (blacklist?.active) {
-      await this.polyplus
-        .send(groupId, `You are blacklisted from opening tickets. Reason: ${blacklist.reason}`)
-        .catch(() => null);
-      return;
-    }
-
-    // Support groups only hold their owner and the Support account, so the sender is always the group's owner.
-    this.store.setAccountChannel('minecraft', message.sender_uuid, groupId);
-    const handled = await this.onSenderTicket(identity, async (ticket) => {
-      this.store.setParticipant(ticket.id, identity.id, 'minecraft');
-      await this.relayFromUser(ticket, identity, 'minecraft', message.content, [], message.id);
-    });
-    if (!handled) await this.polyplus.send(groupId, SupportRedirects.minecraft).catch(() => null);
-  }
-
-  async relayFromUser(
-    ticket: ModmailTicket,
-    sender: ModmailIdentity,
-    platform: ModmailPlatform,
-    content: string,
-    attachments: SavedAttachment[],
-    polyplusId?: number
-  ) {
-    const message = this.saveMessage(
-      { ticketId: ticket.id, identityId: sender.id, platform, content, internal: 0, polyplusId },
+  async relayFromUser(ticket: ModmailTicket, sender: ModmailIdentity, content: string, attachments: SavedAttachment[]) {
+    this.saveMessage(
+      { ticketId: ticket.id, identityId: sender.id, platform: 'discord', content, internal: 0 },
       attachments
     );
-    if (message.relayed) return;
-    await this.postToThread(ticket, `**${sender.name}** (${platform})`, content, attachments);
+    await this.postToThread(ticket, `**${sender.name}** (discord)`, content, attachments);
     const failed: string[] = [];
     for (const participant of this.store.getParticipants(ticket.id)) {
       if (participant.id === sender.id) continue;
-      const ok = await this.deliver(participant, sender, false, message.id, content, attachments).catch(() => false);
+      const ok = await this.deliver(participant, sender, false, content, attachments).catch(() => false);
       if (!ok) failed.push(participant.name);
     }
     await this.reportUndelivered(ticket, failed).catch((error: unknown) => this.application.logError(toError(error)));
-    this.store.markRelayed(message.id);
   }
 
   /** Sends a staff reply to every participant. Returns whether at least one of them got it. */
@@ -297,7 +244,7 @@ class ModmailManager {
         throw error;
       });
     }
-    const message = this.saveMessage(
+    this.saveMessage(
       { ticketId: ticket.id, identityId: staff.id, platform: origin, content, internal: 0 },
       attachments
     );
@@ -305,9 +252,7 @@ class ModmailManager {
     const failed: string[] = [];
     for (const participant of this.store.getParticipants(ticket.id)) {
       if (participant.id === staff.id) continue;
-      const ok = await this.deliver(participant, staff, true, message.id, content, attachments, discordUser).catch(
-        () => false
-      );
+      const ok = await this.deliver(participant, staff, true, content, attachments, discordUser).catch(() => false);
       if (ok) delivered = true;
       else failed.push(participant.name);
     }
@@ -331,7 +276,7 @@ class ModmailManager {
         await this.deliverNotice(
           participant,
           'Ticket closed',
-          `This support ticket was closed. Reason: ${reason}\n${SupportRedirects[participant.platform]}`
+          `This support ticket was closed. Reason: ${reason}\n${SupportRedirect}`
         ).catch(() => false);
       }
       const thread = await this.getThread(ticket);
@@ -378,46 +323,14 @@ class ModmailManager {
     });
   }
 
-  async linkMinecraft(user: User, username: string): Promise<{ uuid: string; name: string }> {
-    const response = await fetch(`https://api.mojang.com/users/profiles/minecraft/${encodeURIComponent(username)}`);
-    const profile = response.ok ? ((await response.json()) as { id?: string; name: string }) : null;
-    if (!profile?.id) {
-      throw new PolyHelperError(`Could not find the Minecraft account \`${username}\``);
-    }
-    const uuid = toDashedUuid(profile.id);
-    return this.inOrder(`discord:${user.id}`, () => {
-      const identity = this.identityForDiscordUser(user);
-      const replaced = this.store.getAccounts(identity.id).find((acc) => acc.platform === 'minecraft')?.externalId;
-      const link = async () => {
-        this.store.linkAccount(identity.id, 'minecraft', uuid, profile.name);
-        return { uuid, name: profile.name };
-      };
-      /*
-       * Also waits out the replaced account's queue, so its in-flight message can't land in this identity's ticket
-       * after the switch. Locked in sorted order so two crossing relinks can't deadlock.
-       */
-      const [first, second] = [...new Set([uuid, replaced ?? uuid])].sort();
-      return this.inOrder(`minecraft:${first!}`, () => (second ? this.inOrder(`minecraft:${second}`, link) : link()));
-    });
-  }
-
   private async deliver(
     participant: ModmailParticipant,
     sender: ModmailIdentity,
     asStaff: boolean,
-    messageId: string,
     content: string,
     attachments: SavedAttachment[],
     discordUser?: User
   ): Promise<boolean> {
-    if (participant.platform === 'minecraft') {
-      const links = attachments.map((attachment) => {
-        const url = this.fileUrl(attachment) ?? attachment.sourceUrl;
-        return url ? `${attachment.name}: ${url}` : attachment.name;
-      });
-      return await this.sendToMinecraft(participant, [`[${sender.name}] ${content}`, ...links].join('\n'), messageId);
-    }
-    if (participant.platform !== 'discord') return false;
     const user = await this.getDiscordUser(participant);
     if (!user) return false;
     const { files, links } = this.splitAttachments(attachments);
@@ -436,28 +349,9 @@ class ModmailManager {
   }
 
   private async deliverNotice(participant: ModmailParticipant, title: string, description: string) {
-    if (participant.platform === 'minecraft') {
-      return await this.sendToMinecraft(participant, `${title}. ${description}`);
-    }
-    if (participant.platform !== 'discord') return false;
     const user = await this.getDiscordUser(participant);
     if (!user) return false;
     await user.send({ embeds: [new EmbedHelper().setTitle(title).setDescription(description)] });
-    return true;
-  }
-
-  private getChannel(identity: Pick<ModmailIdentity, 'id'>, platform: ModmailPlatform): string | null {
-    return this.store.getAccounts(identity.id).find((acc) => acc.platform === platform)?.channelId ?? null;
-  }
-
-  private async sendToMinecraft(participant: ModmailParticipant, text: string, idempotencyKey?: string) {
-    const groupId = this.getChannel(participant, 'minecraft');
-    if (!this.polyplus.enabled || !groupId) return false;
-    const max = await this.polyplus.getMaxMessageLength();
-    for (const [index, chunk] of splitMessage(text, max).entries()) {
-      if (!chunk.trim()) continue;
-      await this.polyplus.send(groupId, chunk, idempotencyKey && chunkKey(idempotencyKey, index));
-    }
     return true;
   }
 

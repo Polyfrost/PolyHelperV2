@@ -91,24 +91,13 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 
 ## modmail
 
-| Key                   | Type             | Description                                                                                                                       |
-| --------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `pingRoleId`          | `string OR null` | Role pinged in the staff thread when a ticket opens. If null, nobody is pinged                                                    |
-| `maxUploadMB`         | `number`         | Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website                          |
-| `attachmentsLocation` | `string`         | Folder where modmail attachments are saved                                                                                        |
-| `attachmentsMaxMB`    | `number`         | Total size of saved attachments. Past it, new Discord attachments stay as Discord links                                           |
-| `polyplus`            | `object`         | Bridge to in-game PolyPlus support chats                                                                                          |
-| `enabled`             | `literal(true)`  | Should modmail run                                                                                                                |
-| `guildId`             | `string`         | Server the staff channel is in                                                                                                    |
-| `channelId`           | `string`         | Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags |
-
-### polyplus
-
-| Key           | Type      | Description                                                              |
-| ------------- | --------- | ------------------------------------------------------------------------ |
-| `enabled`     | `boolean` | Should messages from the in-game Support chat be relayed to open tickets |
-| `apiUrl`      | `string`  | PolyPlus backend base URL, without a trailing slash                      |
-| `bridgeToken` | `string`  | The backend's SUPPORT_BRIDGE_TOKEN                                       |
+| Key                   | Type            | Description                                                                                              |
+| --------------------- | --------------- | -------------------------------------------------------------------------------------------------------- |
+| `maxUploadMB`         | `number`        | Most bytes the bot re-uploads per message. Files past this total are sent as a link to the staff website |
+| `attachmentsLocation` | `string`        | Folder where modmail attachments are saved                                                               |
+| `attachmentsMaxMB`    | `number`        | Total size of saved attachments. Past it, new Discord attachments stay as Discord links                  |
+| `enabled`             | `literal(true)` | Should modmail run                                                                                       |
+| `guildId`             | `string`        | Server the staff threads are in                                                                          |
 
 ## web
 
@@ -137,7 +126,7 @@ This document is generated from the Zod config schema in [`src/types/config.ts`]
 ---
 
 This document is [auto generated](/scripts/docs/Configuration.ts) and was last updated on
-`Wed, 30 Dec 2026 16:26:32 GMT` (`1798647992946`)
+`Wed, 30 Dec 2026 16:29:32 GMT` (`1798648172144`)
 
 To update this document please run `pnpm docgen` or contact a maintainer and ask them to update it.
 

@@ -103,8 +103,3 @@ export function splitMessage(text: string, limit: number): string[] {
   if (rest.length > 0 || chunks.length === 0) chunks.push(rest);
   return chunks;
 }
-
-/** Formats 32 hex digits as a dashed UUID. */
-export function toDashedUuid(hex: string): string {
-  return hex.slice(0, 32).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
-}

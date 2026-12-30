@@ -63,70 +63,8 @@ class ModmailStore {
     return identity;
   }
 
-  setAccountChannel(platform: ModmailPlatform, externalId: string, channelId: string) {
-    this.db
-      .prepare('UPDATE modmailAccounts SET channelId = ? WHERE platform = ? AND externalId = ?')
-      .run(channelId, platform, externalId);
-  }
-
   setStaff(identityId: string, staff: boolean) {
     this.db.prepare('UPDATE modmailIdentities SET staff = ? WHERE id = ?').run(staff ? 1 : 0, identityId);
-  }
-
-  /**
-   * Links an account to an identity, replacing the identity's other account on that platform. If the account already
-   * belongs to another identity with no other accounts, that identity is merged into this one, so its tickets and
-   * messages move over. Throws if that identity has other accounts, since it is then someone else, or if both
-   * identities have an open ticket, since messages could then reach the wrong one. Also throws when replacing an
-   * account while the identity has an open ticket routed to that platform, since its replies go to the old account.
-   */
-  linkAccount(identityId: string, platform: ModmailPlatform, externalId: string, name: string) {
-    const existing = this.getAccount(platform, externalId);
-    const merging = existing !== undefined && existing.identityId !== identityId;
-    if (merging && this.getAccounts(existing.identityId).length > 1) {
-      throw new PolyHelperError(`\`${existing.name}\` is already linked to someone else`);
-    }
-    if (merging && this.countOpenTickets(identityId, existing.identityId) > 1) {
-      throw new PolyHelperError(`\`${existing.name}\` and this user both have an open ticket. Close one first`);
-    }
-    const replaced = this.getAccounts(identityId).find(
-      (acc) => acc.platform === platform && acc.externalId !== externalId
-    );
-    const routed = this.db
-      .prepare(
-        'SELECT 1 FROM modmailParticipants p JOIN modmailTickets t ON t.id = p.ticketId WHERE p.identityId = ? AND p.platform = ? AND t.closed = 0'
-      )
-      .get(identityId, platform);
-    if (replaced && routed) {
-      throw new PolyHelperError(`An open ticket still goes to \`${replaced.name}\` on ${platform}. Close it first`);
-    }
-    this.db.transaction(() => {
-      this.db
-        .prepare('DELETE FROM modmailAccounts WHERE identityId = ? AND platform = ? AND externalId != ?')
-        .run(identityId, platform, externalId);
-      if (merging) this.mergeIdentity(existing.identityId, identityId);
-      this.db
-        .prepare(
-          'INSERT INTO modmailAccounts (platform, externalId, identityId, name) VALUES (?, ?, ?, ?) ON CONFLICT (platform, externalId) DO UPDATE SET identityId = excluded.identityId, name = excluded.name'
-        )
-        .run(platform, externalId, identityId, name);
-    })();
-  }
-
-  private mergeIdentity(from: string, into: string) {
-    const fromIdentity = this.getIdentity(from);
-    this.db.prepare('UPDATE modmailAccounts SET identityId = ? WHERE identityId = ?').run(into, from);
-    this.db.prepare('UPDATE modmailMessages SET identityId = ? WHERE identityId = ?').run(into, from);
-    this.db.prepare('UPDATE modmailTickets SET openedBy = ? WHERE openedBy = ?').run(into, from);
-    this.db.prepare('UPDATE modmailTickets SET closedBy = ? WHERE closedBy = ?').run(into, from);
-    this.db
-      .prepare(
-        'INSERT OR IGNORE INTO modmailParticipants (ticketId, identityId, platform) SELECT ticketId, ?, platform FROM modmailParticipants WHERE identityId = ?'
-      )
-      .run(into, from);
-    this.db.prepare('DELETE FROM modmailParticipants WHERE identityId = ?').run(from);
-    if (fromIdentity?.staff) this.setStaff(into, true);
-    this.db.prepare('DELETE FROM modmailIdentities WHERE id = ?').run(from);
   }
 
   getTicket(id: string): ModmailTicket | undefined {
@@ -143,16 +81,6 @@ class ModmailStore {
         'SELECT t.* FROM modmailTickets t JOIN modmailParticipants p ON p.ticketId = t.id WHERE p.identityId = ? AND t.closed = 0 ORDER BY t.lastMessageTimestamp DESC'
       )
       .get(identityId);
-  }
-
-  private countOpenTickets(...identityIds: [string, string]): number {
-    return (
-      this.db
-        .prepare<[string, string], { count: number }>(
-          'SELECT COUNT(DISTINCT t.id) AS count FROM modmailTickets t JOIN modmailParticipants p ON p.ticketId = t.id WHERE t.closed = 0 AND p.identityId IN (?, ?)'
-        )
-        .get(...identityIds)?.count ?? 0
-    );
   }
 
   getTickets(closed: boolean, limit: number): ModmailTicket[] {
@@ -213,37 +141,15 @@ class ModmailStore {
     this.db.prepare('DELETE FROM modmailParticipants WHERE ticketId = ? AND identityId = ?').run(ticketId, identityId);
   }
 
-  getPolyPlusMessage(polyplusId: number): ModmailMessage | undefined {
-    return this.db
-      .prepare<[number], ModmailMessage>('SELECT * FROM modmailMessages WHERE polyplusId = ?')
-      .get(polyplusId);
-  }
-
   insertMessage(
-    data: Omit<ModmailMessage, 'id' | 'timestamp' | 'polyplusId' | 'relayed'> & { polyplusId?: number },
+    data: Omit<ModmailMessage, 'id' | 'timestamp'>,
     attachments: Omit<ModmailAttachment, 'messageId'>[]
   ): ModmailMessage {
-    if (data.polyplusId !== undefined) {
-      const existing = this.getPolyPlusMessage(data.polyplusId);
-      if (existing && !existing.relayed && existing.ticketId !== data.ticketId) {
-        this.db
-          .prepare('UPDATE modmailMessages SET ticketId = ?, relayed = 0 WHERE id = ?')
-          .run(data.ticketId, existing.id);
-        return { ...existing, ticketId: data.ticketId, relayed: 0 };
-      }
-      if (existing) return existing;
-    }
-    const message: ModmailMessage = {
-      ...data,
-      id: crypto.randomUUID(),
-      timestamp: Date.now(),
-      polyplusId: data.polyplusId ?? null,
-      relayed: 0
-    };
+    const message: ModmailMessage = { ...data, id: crypto.randomUUID(), timestamp: Date.now() };
     this.db.transaction(() => {
       this.db
         .prepare(
-          'INSERT INTO modmailMessages (id, ticketId, identityId, platform, content, internal, timestamp, polyplusId) VALUES (@id, @ticketId, @identityId, @platform, @content, @internal, @timestamp, @polyplusId)'
+          'INSERT INTO modmailMessages (id, ticketId, identityId, platform, content, internal, timestamp) VALUES (@id, @ticketId, @identityId, @platform, @content, @internal, @timestamp)'
         )
         .run(message);
       const insert = this.db.prepare(
@@ -258,10 +164,6 @@ class ModmailStore {
       }
     })();
     return message;
-  }
-
-  markRelayed(id: string) {
-    this.db.prepare('UPDATE modmailMessages SET relayed = 1 WHERE id = ?').run(id);
   }
 
   getMessages(ticketId: string): (ModmailMessage & { authorName: string; staff: 0 | 1 })[] {

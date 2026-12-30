@@ -133,20 +133,7 @@ export const ConfigSparkAnalysis = zod
   })
   .meta({ description: 'Configuration options for spark profile analysis' });
 
-export const ConfigModmailPolyPlus = zod
-  .object({
-    enabled: zod
-      .boolean()
-      .meta({ description: 'Should messages from the in-game Support chat be relayed to open tickets' }),
-    apiUrl: zod.string().meta({ description: 'PolyPlus backend base URL, without a trailing slash' }),
-    bridgeToken: zod.string().meta({ description: "The backend's SUPPORT_BRIDGE_TOKEN" })
-  })
-  .meta({ description: 'Bridge to in-game PolyPlus support chats' });
 export const ConfigModmailBase = zod.object({
-  pingRoleId: zod
-    .string()
-    .nullable()
-    .meta({ description: 'Role pinged in the staff thread when a ticket opens. If null, nobody is pinged' }),
   maxUploadMB: zod
     .number()
     .positive()
@@ -158,25 +145,17 @@ export const ConfigModmailBase = zod.object({
   attachmentsMaxMB: zod
     .number()
     .positive()
-    .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' }),
-  polyplus: ConfigModmailPolyPlus
+    .meta({ description: 'Total size of saved attachments. Past it, new Discord attachments stay as Discord links' })
 });
 export const ConfigModmail = zod
   .discriminatedUnion('enabled', [
     ConfigModmailBase.extend({
       enabled: zod.literal(true).meta({ description: 'Should modmail run' }),
-      guildId: zod.string().meta({ description: 'Server the staff channel is in' }),
-      channelId: zod
-        .string()
-        .meta({
-          description:
-            'Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags'
-        })
+      guildId: zod.string().meta({ description: 'Server the staff threads are in' })
     }),
     ConfigModmailBase.extend({
       enabled: zod.literal(false).meta({ description: 'Should modmail run' }),
-      guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' }),
-      channelId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
+      guildId: zod.null().meta({ description: 'Must be null when modmail is disabled' })
     })
   ])
   .meta({ description: 'Configuration options for DM based support tickets' });
