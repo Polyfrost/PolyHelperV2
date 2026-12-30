@@ -130,48 +130,35 @@ class ModmailManager {
     });
   }
 
-  /** Runs `task` on the identity's open ticket. Returns false if there is none. */
-  private async onSenderTicket(
-    identity: ModmailIdentity,
-    task: (ticket: ModmailTicket) => Promise<void>
-  ): Promise<boolean> {
-    for (;;) {
-      const ticket = this.store.getOpenTicketFor(identity.id);
-      if (!ticket) return false;
-      const handled = await this.onTicket(ticket.id, async (current) => {
-        if (this.store.getOpenTicketFor(identity.id)?.id !== current.id) return false;
-        await task(current);
-        return true;
-      });
-      if (handled) return true;
-    }
-  }
-
-  onDirectMessage(message: Message): Promise<void> {
-    return this.inOrder(`discord:${message.author.id}`, () => this.handleDirectMessage(message));
-  }
-
-  private async handleDirectMessage(message: Message) {
+  async onDirectMessage(message: Message): Promise<void> {
     if (!this.enabled || message.author.bot || message.system) return;
     const blacklist = this.application.database.getTicketBlacklistUserByUser(message.author.id);
     if (blacklist?.active) {
       await message.reply({ embeds: [blacklist.toUserEmbed()] });
       return;
     }
-
+    // looked up before queueing, so a message never lands in a ticket the user joined after sending it
+    const account = this.store.getAccount('discord', message.author.id);
+    const ticket = account && this.store.getOpenTicketFor(account.identityId);
+    if (!ticket) {
+      await message.reply(SupportRedirect);
+      return;
+    }
     try {
       const identity = this.identityForDiscordUser(message.author);
-      const handled = await this.onSenderTicket(identity, async (ticket) => {
+      await this.onTicket(ticket.id, async (current) => {
+        if (this.store.getOpenTicketFor(identity.id)?.id !== current.id) {
+          await message.reply(SupportRedirect);
+          return;
+        }
         if (isUnsupportedMessage(message)) {
           await message.reply(UnsupportedMessageReply).catch(() => null);
           return;
         }
         const attachments = await this.saveDiscordAttachments(message);
-        this.store.setParticipant(ticket.id, identity.id, 'discord');
-        await this.relayFromUser(ticket, identity, message.content, attachments);
+        await this.relayFromUser(current, identity, message.content, attachments);
         await message.react('✅').catch(() => null);
       });
-      if (!handled) await message.reply(SupportRedirect);
     } catch (error) {
       await message.reply('Could not reach the support team. Please send this again later.').catch(() => null);
       throw error;

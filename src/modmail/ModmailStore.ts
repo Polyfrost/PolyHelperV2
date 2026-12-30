@@ -91,29 +91,6 @@ class ModmailStore {
       .all(closed ? 1 : 0, limit);
   }
 
-  insertTicket(threadId: string, openedBy: string, platform: ModmailPlatform): ModmailTicket {
-    const now = Date.now();
-    const ticket: ModmailTicket = {
-      id: crypto.randomUUID(),
-      threadId,
-      openedBy,
-      openingTimestamp: now,
-      lastMessageTimestamp: now,
-      closed: 0,
-      closedBy: null,
-      closedReason: null
-    };
-    this.db.transaction(() => {
-      this.db
-        .prepare(
-          'INSERT INTO modmailTickets (id, threadId, openedBy, openingTimestamp, lastMessageTimestamp, closed) VALUES (@id, @threadId, @openedBy, @openingTimestamp, @lastMessageTimestamp, 0)'
-        )
-        .run(ticket);
-      this.setParticipant(ticket.id, openedBy, platform);
-    })();
-    return ticket;
-  }
-
   closeTicket(id: string, closedBy: string | null, reason: string) {
     this.db
       .prepare('UPDATE modmailTickets SET closed = 1, closedBy = ?, closedReason = ? WHERE id = ? AND closed = 0')
@@ -128,7 +105,6 @@ class ModmailStore {
       .all(ticketId);
   }
 
-  /** Adds the participant, or switches the platform they get messages on. */
   setParticipant(ticketId: string, identityId: string, platform: ModmailPlatform) {
     this.db
       .prepare(

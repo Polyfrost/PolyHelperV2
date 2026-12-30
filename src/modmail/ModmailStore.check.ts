@@ -10,7 +10,11 @@ const store = new ModmailStore(() => db);
 
 const user = store.ensureIdentity('discord', '1', 'alice');
 assert.equal(store.ensureIdentity('discord', '1', 'alice2').id, user.id);
-const ticket = store.insertTicket('thread-1', user.id, 'discord');
+db.prepare(
+  "INSERT INTO modmailTickets (id, threadId, openedBy, openingTimestamp, lastMessageTimestamp) VALUES ('ticket-1', 'thread-1', ?, 0, 0)"
+).run(user.id);
+store.setParticipant('ticket-1', user.id, 'discord');
+const ticket = store.getTicketByThread('thread-1')!;
 const message = { ticketId: ticket.id, identityId: user.id, platform: 'discord', content: 'hi', internal: 0 } as const;
 store.insertMessage(message, [{ id: 'f1', name: 'latest.log', contentType: 'text/plain', size: 3, remoteUrl: null }]);
 assert.equal(store.getParticipants(ticket.id)[0]?.id, user.id);
