@@ -1,6 +1,6 @@
 {
   "$schema": "./docs/config.schema.json",
-  "configVersion": 10,
+  "configVersion": 11,
   "discord": {
     "token": "DISCORD_TOKEN",
     "serverId": "DISCORD_SERVER_ID",
@@ -56,16 +56,9 @@
   "modmail": {
     "enabled": false,
     "guildId": null,
-    "channelId": null,
-    "pingRoleId": null,
     "maxUploadMB": 10,
     "attachmentsLocation": "./data/modmail",
-    "attachmentsMaxMB": 5000,
-    "polyplus": {
-      "enabled": false,
-      "apiUrl": "https://plus.polyfrost.org",
-      "bridgeToken": "SUPPORT_BRIDGE_TOKEN"
-    }
+    "attachmentsMaxMB": 5000
   },
   "web": {
     "enabled": false,

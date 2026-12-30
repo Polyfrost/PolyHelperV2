@@ -1,5 +1,4 @@
-export const ModmailPlatforms = ['discord', 'minecraft'] as const;
-export type ModmailPlatform = (typeof ModmailPlatforms)[number];
+export type ModmailPlatform = 'discord';
 
 export interface ModmailIdentity {
   id: string;
@@ -13,8 +12,6 @@ export interface ModmailAccount {
   externalId: string;
   identityId: string;
   name: string;
-  /** Where to reach this account when it isn't a plain DM: the PolyPlus support group id for minecraft. */
-  channelId: string | null;
 }
 
 export interface ModmailTicket {
@@ -40,9 +37,6 @@ export interface ModmailMessage {
   content: string;
   internal: 0 | 1;
   timestamp: number;
-  /** Source PolyPlus support message, so a retried poll doesn't record it twice. */
-  polyplusId: number | null;
-  relayed: 0 | 1;
 }
 
 export interface ModmailAttachment {
@@ -58,13 +52,4 @@ export interface ModmailAttachment {
 /** An attachment saved to disk, before it's linked to a message. */
 export interface SavedAttachment extends Omit<ModmailAttachment, 'messageId'> {
   sourceUrl: string | null;
-}
-
-export interface PolyPlusSupportMessage {
-  id: number;
-  group_id: number;
-  sender_uuid: string;
-  sender_username: string | null;
-  content: string;
-  sent_at: string;
 }

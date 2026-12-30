@@ -86,7 +86,7 @@ class DiscordManager implements Lifecycle {
             if (!this.isClientOnline() || !this.client.user) return;
             console.discord(`Logged in as ${this.client.user.username} (${this.client.user.id})!`);
             await this.loadGuild();
-            this.client.user.setPresence({ activities: [{ name: 'Message me for support!' }] });
+            this.client.user.setPresence({ activities: [{ name: 'Message Polyfrost Support for help!' }] });
             this.state = 'running';
             resolve();
           } catch (error: unknown) {

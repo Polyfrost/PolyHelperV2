@@ -170,10 +170,6 @@
         {
           "type": "object",
           "properties": {
-            "pingRoleId": {
-              "description": "Role pinged in the staff thread when a ticket opens. If null, nobody is pinged",
-              "type": ["string", "null"]
-            },
             "maxUploadMB": {
               "type": "number",
               "exclusiveMinimum": 0,
@@ -185,46 +181,15 @@
               "exclusiveMinimum": 0,
               "description": "Total size of saved attachments. Past it, new Discord attachments stay as Discord links"
             },
-            "polyplus": {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean",
-                  "description": "Should players be able to open tickets from the in-game Support chat"
-                },
-                "apiUrl": { "type": "string", "description": "PolyPlus backend base URL, without a trailing slash" },
-                "bridgeToken": { "type": "string", "description": "The backend's SUPPORT_BRIDGE_TOKEN" }
-              },
-              "required": ["enabled", "apiUrl", "bridgeToken"],
-              "additionalProperties": false,
-              "description": "Bridge to in-game PolyPlus support chats"
-            },
             "enabled": { "type": "boolean", "const": true, "description": "Should modmail run" },
-            "guildId": { "type": "string", "description": "Server the staff channel is in" },
-            "channelId": {
-              "type": "string",
-              "description": "Forum channel for modmail staff threads. Must be staff-only, since its threads inherit its permissions, and must not require tags"
-            }
+            "guildId": { "type": "string", "description": "Server the staff threads are in" }
           },
-          "required": [
-            "pingRoleId",
-            "maxUploadMB",
-            "attachmentsLocation",
-            "attachmentsMaxMB",
-            "polyplus",
-            "enabled",
-            "guildId",
-            "channelId"
-          ],
+          "required": ["maxUploadMB", "attachmentsLocation", "attachmentsMaxMB", "enabled", "guildId"],
           "additionalProperties": false
         },
         {
           "type": "object",
           "properties": {
-            "pingRoleId": {
-              "description": "Role pinged in the staff thread when a ticket opens. If null, nobody is pinged",
-              "type": ["string", "null"]
-            },
             "maxUploadMB": {
               "type": "number",
               "exclusiveMinimum": 0,
@@ -236,34 +201,10 @@
               "exclusiveMinimum": 0,
               "description": "Total size of saved attachments. Past it, new Discord attachments stay as Discord links"
             },
-            "polyplus": {
-              "type": "object",
-              "properties": {
-                "enabled": {
-                  "type": "boolean",
-                  "description": "Should players be able to open tickets from the in-game Support chat"
-                },
-                "apiUrl": { "type": "string", "description": "PolyPlus backend base URL, without a trailing slash" },
-                "bridgeToken": { "type": "string", "description": "The backend's SUPPORT_BRIDGE_TOKEN" }
-              },
-              "required": ["enabled", "apiUrl", "bridgeToken"],
-              "additionalProperties": false,
-              "description": "Bridge to in-game PolyPlus support chats"
-            },
             "enabled": { "type": "boolean", "const": false, "description": "Should modmail run" },
-            "guildId": { "type": "null", "description": "Must be null when modmail is disabled" },
-            "channelId": { "type": "null", "description": "Must be null when modmail is disabled" }
+            "guildId": { "type": "null", "description": "Must be null when modmail is disabled" }
           },
-          "required": [
-            "pingRoleId",
-            "maxUploadMB",
-            "attachmentsLocation",
-            "attachmentsMaxMB",
-            "polyplus",
-            "enabled",
-            "guildId",
-            "channelId"
-          ],
+          "required": ["maxUploadMB", "attachmentsLocation", "attachmentsMaxMB", "enabled", "guildId"],
           "additionalProperties": false
         }
       ],
